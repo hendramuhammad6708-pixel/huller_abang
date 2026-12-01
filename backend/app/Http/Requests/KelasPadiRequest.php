@@ -23,6 +23,7 @@ class KelasPadiRequest extends FormRequest
                 // id kelas yang sedang diubah (kosong saat menambah) tidak dianggap duplikat
                 Rule::unique('kelas_padi', 'nama_kelas')->ignore($this->route('id')),
             ],
+            'rendemen_persen' => ['nullable', 'numeric', 'between:0,100'],
         ];
     }
 
@@ -33,6 +34,8 @@ class KelasPadiRequest extends FormRequest
             'nama_kelas.string' => 'Nama kelas harus berupa teks',
             'nama_kelas.max' => 'Nama kelas maksimal 50 karakter',
             'nama_kelas.unique' => 'Nama kelas sudah ada',
+            'rendemen_persen.numeric' => 'Rendemen harus berupa angka antara 0 sampai 100',
+            'rendemen_persen.between' => 'Rendemen harus berupa angka antara 0 sampai 100',
         ];
     }
 }

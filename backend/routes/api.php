@@ -51,7 +51,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/padi-masuk', [PadiMasukController::class, 'store']);
     Route::get('/padi-masuk/{padiMasuk}', [PadiMasukController::class, 'show']);
     Route::put('/padi-masuk/{padiMasuk}', [PadiMasukController::class, 'update']);
-    Route::delete('/padi-masuk/{padiMasuk}', [PadiMasukController::class, 'destroy']);
+    Route::post('/padi-masuk/{padiMasuk}/void', [PadiMasukController::class, 'void']);
+    Route::post('/padi-masuk/{padiMasuk}/selesai-giling', [PadiMasukController::class, 'selesaikanGiling']);
+    Route::post('/padi-masuk/{padiMasuk}/hasil-giling', [PadiMasukController::class, 'simpanHasilGiling']);
+    Route::get('/padi-masuk/{padiMasuk}/rincian', [PadiMasukController::class, 'rincian']);
     Route::get('/padi-masuk/{padiMasuk}/log', [PadiMasukController::class, 'log']);
 
     // Penjemuran (frontend Flutter)
