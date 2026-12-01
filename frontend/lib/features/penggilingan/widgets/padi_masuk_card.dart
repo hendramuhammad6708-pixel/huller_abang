@@ -19,12 +19,16 @@ class PadiMasukCard extends StatelessWidget {
   final VoidCallback onBagikan;
   final VoidCallback onVoid;
 
+  /// Buka form hasil giling; tombolnya hanya muncul untuk status Siap Giling.
+  final VoidCallback? onHasilGiling;
+
   const PadiMasukCard({
     super.key,
     required this.padi,
     required this.onCetak,
     required this.onBagikan,
     required this.onVoid,
+    this.onHasilGiling,
   });
 
   /// Transaksi yang sudah selesai giling tidak bisa dibatalkan (ditolak server).
@@ -116,6 +120,26 @@ class PadiMasukCard extends StatelessWidget {
                       fontSize: 12.5,
                       color: AppColors.textMuted,
                     ),
+                  ),
+                ],
+                if (padi.status == 'siap_giling' && onHasilGiling != null) ...[
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    key: Key('btn-hasil-giling-$id'),
+                    onPressed: onHasilGiling,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      textStyle: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.precision_manufacturing_rounded,
+                      size: 18,
+                    ),
+                    label: const Text('Input Hasil Giling'),
                   ),
                 ],
               ],
