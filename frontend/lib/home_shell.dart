@@ -9,6 +9,7 @@ import 'features/pelanggan/pelanggan_controller.dart';
 import 'features/pengaturan/pengaturan_controller.dart';
 import 'features/pengaturan/pengaturan_page.dart';
 import 'features/penggilingan/penggilingan_page.dart';
+import 'features/operator_view/operator_shell.dart';
 
 /// Kerangka utama setelah login: navigasi menyesuaikan role.
 /// - Owner: Dashboard, Pelanggan, Operator, Pengaturan, Penggilingan
@@ -60,6 +61,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final owner = Sesi.instance.owner;
+    if (!owner) return const OperatorShell();
 
     // Daftar tab mengikuti role
     final destinations = owner
