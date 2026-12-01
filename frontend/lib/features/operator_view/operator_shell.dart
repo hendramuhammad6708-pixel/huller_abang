@@ -6,9 +6,10 @@ import '../pelanggan/pelanggan_controller.dart';
 import '../pengaturan/pengaturan_controller.dart';
 import '../penggilingan/padi_masuk_controller.dart';
 import '../penggilingan/penggilingan_page.dart';
-import 'pengambilan_beras_page.dart';
+import '../penjemuran/penjemuran_page.dart';
+import '../penjemuran/penjemuran_service.dart';
 
-/// Kerangka tampilan Operator: hanya 2 menu (Penggilingan, Pengambilan Beras).
+/// Kerangka tampilan Operator: Padi Masuk dan Penjemuran.
 /// Dirancang mobile-first dan dipakai [HomeShell] saat role bukan owner.
 class OperatorShell extends StatefulWidget {
   const OperatorShell({super.key});
@@ -39,12 +40,8 @@ class _OperatorShellState extends State<OperatorShell> {
   }
 
   static const _menu = [
-    _Menu('Penggilingan', Icons.grain_outlined, Icons.grain_rounded),
-    _Menu(
-      'Pengambilan Beras',
-      Icons.rice_bowl_outlined,
-      Icons.rice_bowl_rounded,
-    ),
+    _Menu('Padi Masuk', Icons.grain_outlined, Icons.grain_rounded),
+    _Menu('Penjemuran', Icons.wb_sunny_outlined, Icons.wb_sunny_rounded),
   ];
 
   Future<void> _keluar() async {
@@ -125,7 +122,12 @@ class _OperatorShellState extends State<OperatorShell> {
                 pelanggan: _pelanggan,
                 pengaturan: _pengaturan,
               ),
-              const PengambilanBerasPage(),
+              PenjemuranPage(
+                service: PenjemuranService(
+                  tokenGetter: () async => Sesi.instance.token,
+                ),
+                pelanggan: _pelanggan,
+              ),
             ],
           ),
         ),
