@@ -15,6 +15,7 @@ import 'features/penggilingan/pages/form_padi_masuk_page.dart';
 import 'features/penggilingan/penggilingan_page.dart';
 import 'features/penjemuran/penjemuran_page.dart';
 import 'features/penjemuran/penjemuran_service.dart';
+import 'features/operator_view/operator_shell.dart';
 
 /// Satu menu navigasi utama.
 class _Menu {
@@ -184,6 +185,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final owner = Sesi.instance.owner;
+    if (!owner) return const OperatorShell();
 
     final penggilingan = PenggilinganPage(
       controller: _padiMasuk,
