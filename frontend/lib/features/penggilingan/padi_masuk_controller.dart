@@ -182,4 +182,21 @@ class PadiMasukController extends ChangeNotifier {
     if (!jwb.sukses) throw jwb;
     await muat(paksa: true);
   }
+
+  /// Simpan hasil giling transaksi Siap Giling. Operator diisi server dari
+  /// akun yang login. Lempar [ApiJawaban] bila validasi 422 gagal.
+  Future<void> simpanHasilGiling(
+    int id, {
+    required DateTime tanggal,
+    required double berasBersihKg,
+    String catatan = '',
+  }) async {
+    final jwb = await _sesi.api.post('/padi-masuk/$id/hasil-giling', {
+      'tanggal': tanggalApi(tanggal),
+      'berat_beras_bersih_kg': berasBersihKg,
+      'catatan': catatan.trim().isEmpty ? null : catatan.trim(),
+    });
+    if (!jwb.sukses) throw jwb;
+    await muat(paksa: true);
+  }
 }

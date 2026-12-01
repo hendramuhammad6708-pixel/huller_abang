@@ -17,6 +17,8 @@ class ModulPadiTanpaTokenTest extends TestCase
         ['PUT', '/api/padi-masuk/1'],
         ['POST', '/api/padi-masuk/1/void'],
         ['POST', '/api/padi-masuk/1/selesai-giling'],
+        ['POST', '/api/padi-masuk/1/hasil-giling'],
+        ['GET', '/api/padi-masuk/1/rincian'],
         ['GET', '/api/padi-masuk/1/log'],
         ['GET', '/api/penjemuran'],
         ['POST', '/api/padi-masuk/1/penjemuran'],

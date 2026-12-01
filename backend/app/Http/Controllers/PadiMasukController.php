@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PadiMasukRequest;
+use App\Http\Requests\SimpanHasilGilingRequest;
+use App\Http\Resources\PadiMasukRincianResource;
 use App\Models\PadiMasuk;
 use App\Services\PadiMasukService;
 use App\Support\ApiResponse;
@@ -135,6 +137,22 @@ class PadiMasukController extends Controller
                 $this->service->selesaikanGiling($padiMasuk, $data['tanggal_selesai_giling'] ?? null, $request->user())
             )
         ));
+    }
+
+    // POST /api/padi-masuk/{padiMasuk}/hasil-giling
+    public function simpanHasilGiling(SimpanHasilGilingRequest $request, PadiMasuk $padiMasuk): JsonResponse
+    {
+        $padi = $this->service->simpanHasilGiling($padiMasuk, $request->validated(), $request->user());
+
+        return ApiResponse::sukses('Hasil giling berhasil disimpan', $this->service->format($padi), 201);
+    }
+
+    // GET /api/padi-masuk/{padiMasuk}/rincian
+    public function rincian(PadiMasuk $padiMasuk): JsonResponse
+    {
+        $rincian = $this->service->rincian($padiMasuk);
+
+        return ApiResponse::sukses('Rincian transaksi padi masuk', (new PadiMasukRincianResource($rincian))->resolve());
     }
 
     // GET /api/padi-masuk/{padiMasuk}/log

@@ -2,13 +2,20 @@
 
 namespace App\Services;
 
+use App\Models\HasilGiling;
 use App\Models\LogPadiMasuk;
+use App\Models\MutasiSaldoPelanggan;
+use App\Models\MutasiStokUpah;
 use App\Models\PadiMasuk;
+use App\Models\Pelanggan;
+use App\Models\Pengaturan;
 use App\Models\Penjemuran;
+use App\Models\StokUpahHuller;
 use App\Models\User;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Aturan bisnis padi masuk dan penjemuran.
@@ -29,9 +36,10 @@ class PadiMasukService
     /** Bentuk JSON satu transaksi padi masuk (dipakai riwayat, detail, dan pelanggan). */
     public function format(PadiMasuk $padi): array
     {
-        $padi->loadMissing(['pelanggan', 'kelasPadi', 'penjemuran']);
+        $padi->loadMissing(['pelanggan', 'kelasPadi', 'penjemuran', 'hasilGiling.operator']);
 
         $jemur = $padi->penjemuran;
+        $giling = $padi->hasilGiling;
 
         return [
             'id' => $padi->id,
@@ -57,6 +65,12 @@ class PadiMasukService
                 'tanggal_selesai' => $jemur->tanggal_selesai?->toDateString(),
                 'berat_kering_kg' => $jemur->berat_kering_kg,
                 'durasi_hari' => $this->durasiJemurHari($padi),
+            ] : null,
+            'hasil_giling' => $giling ? [
+                'tanggal_giling' => $giling->tanggal_giling?->toDateString(),
+                'berat_beras_bersih_kg' => $giling->berat_beras_bersih_kg,
+                'operator' => $giling->operator?->only(['id', 'nama', 'username']),
+                'catatan' => $giling->catatan,
             ] : null,
             'created_at' => $padi->created_at?->toISOString(),
         ];
@@ -211,6 +225,153 @@ class PadiMasukService
         });
     }
 
+    /** Simpan hasil giling, hitung upah, mutasi saldo pelanggan dan stok upah secara atomik. */
+    public function simpanHasilGiling(PadiMasuk $padi, array $data, ?User $user): PadiMasuk
+    {
+        return DB::transaction(function () use ($padi, $data, $user) {
+            $padi = $this->kunci($padi);
+
+            if ($padi->status_transaksi === PadiMasuk::STATUS_SELESAI_GILING || $padi->hasilGiling()->exists()) {
+                throw ValidationException::withMessages([
+                    'padi_masuk' => 'Hasil giling untuk transaksi ini sudah tercatat.',
+                ]);
+            }
+            if ($padi->status_transaksi === PadiMasuk::STATUS_VOID) {
+                throw ValidationException::withMessages([
+                    'padi_masuk' => 'Transaksi yang sudah dibatalkan tidak dapat digiling.',
+                ]);
+            }
+            if ($padi->status_transaksi !== PadiMasuk::STATUS_SIAP_GILING) {
+                throw ValidationException::withMessages([
+                    'padi_masuk' => 'Hanya transaksi berstatus Siap Giling yang dapat diinput hasil giling.',
+                ]);
+            }
+
+            $persenUpah = $this->ambilPersen('persen_upah');
+            $persenHakOperator = $this->ambilPersen('persen_hak_operator');
+            $beras = $this->bulat((float) $data['berat_beras_bersih_kg']);
+
+            $upahKotor = $this->bulat($beras * $persenUpah / 100);
+            $hakOperator = $this->bulat($upahKotor * $persenHakOperator / 100);
+            $upahOwner = $this->bulat($upahKotor - $hakOperator);
+            $bagianPelanggan = $this->bulat($beras - $upahKotor);
+            $rendemen = $this->hitungRendemen($beras, (float) ($padi->berat_kering_kg ?? 0));
+
+            $hasil = HasilGiling::create([
+                'padi_masuk_id' => $padi->id,
+                'tanggal_giling' => $data['tanggal'],
+                'berat_beras_bersih_kg' => $beras,
+                'operator_id' => $data['operator_id'],
+                'catatan' => $data['catatan'] ?? null,
+                'persen_upah' => $persenUpah,
+                'persen_hak_operator' => $persenHakOperator,
+                'upah_kotor_kg' => $upahKotor,
+                'hak_operator_kg' => $hakOperator,
+                'upah_owner_kg' => $upahOwner,
+                'bagian_pelanggan_kg' => $bagianPelanggan,
+                'rendemen_persen' => $rendemen,
+                'dibuat_oleh' => $user?->id,
+            ]);
+
+            $this->mutasiSaldoPelanggan($padi, $bagianPelanggan, $user, 'hasil_giling');
+            $this->mutasiStok(StokUpahHuller::KUNCI_OWNER, $upahOwner, $padi, $user, 'hasil_giling');
+            $this->mutasiStok(StokUpahHuller::KUNCI_OPERATOR, $hakOperator, $padi, $user, 'hasil_giling');
+
+            $padi->update([
+                'status_transaksi' => PadiMasuk::STATUS_SELESAI_GILING,
+                'tanggal_selesai_giling' => $data['tanggal'],
+            ]);
+
+            $this->catat(
+                $padi,
+                $user,
+                'hasil_giling',
+                'Beras bersih '.$beras.' kg, upah '.$upahKotor.' kg, bagian pelanggan '.$bagianPelanggan.' kg'
+            );
+
+            return $padi->fresh(['pelanggan', 'kelasPadi', 'penjemuran', 'hasilGiling.operator']);
+        });
+    }
+
+    public function rincian(PadiMasuk $padi): array
+    {
+        $padi->loadMissing(['pelanggan', 'kelasPadi', 'penjemuran', 'hasilGiling.operator', 'log.user']);
+        $hasil = $padi->hasilGiling;
+
+        $mutasiPelanggan = MutasiSaldoPelanggan::where('padi_masuk_id', $padi->id)
+            ->where('pelanggan_id', $padi->pelanggan_id)
+            ->orderByDesc('id')
+            ->first();
+
+        $mutasiStok = MutasiStokUpah::where('padi_masuk_id', $padi->id)
+            ->with('stok:id,kunci')
+            ->get()
+            ->keyBy(fn ($m) => $m->stok?->kunci);
+
+        $mutasiOwner = $mutasiStok->get(StokUpahHuller::KUNCI_OWNER);
+        $mutasiOperator = $mutasiStok->get(StokUpahHuller::KUNCI_OPERATOR);
+
+        return [
+            'transaksi' => [
+                'id' => $padi->id,
+                'nomor_transaksi' => $padi->nomor_transaksi,
+                'tanggal_masuk' => $padi->tanggal?->toDateString(),
+                'status' => $padi->status_transaksi,
+                'status_label' => PadiMasuk::LABEL_STATUS[$padi->status_transaksi] ?? $padi->status_transaksi,
+                'pelanggan' => $padi->pelanggan?->only(['id', 'nama', 'kontak', 'tipe_pelanggan']),
+                'kelas_padi' => $padi->kelasPadi?->only(['id', 'nama_kelas']),
+            ],
+            'berat' => [
+                'berat_basah_kg' => $padi->berat_basah_kg,
+                'berat_kering_kg' => $padi->berat_kering_kg,
+                'persen_susut' => $padi->persen_susut,
+                'rendemen_persen' => $hasil?->rendemen_persen,
+            ],
+            'hasil_giling' => $hasil ? [
+                'tanggal_giling' => $hasil->tanggal_giling?->toDateString(),
+                'berat_beras_bersih_kg' => $hasil->berat_beras_bersih_kg,
+                'rendemen_persen' => $hasil->rendemen_persen,
+                'operator' => $hasil->operator?->only(['id', 'nama', 'username']),
+                'catatan' => $hasil->catatan,
+            ] : null,
+            'perhitungan_upah' => $hasil ? [
+                'aturan' => [
+                    'persen_upah' => $hasil->persen_upah,
+                    'persen_hak_operator' => $hasil->persen_hak_operator,
+                    'dasar' => 'upah_kotor = beras_bersih * persen_upah / 100; hak_operator = upah_kotor * persen_hak_operator / 100; upah_owner = upah_kotor - hak_operator; bagian_pelanggan = beras_bersih - upah_kotor',
+                ],
+                'upah_kotor_kg' => $hasil->upah_kotor_kg,
+                'hak_operator_kg' => $hasil->hak_operator_kg,
+                'upah_owner_kg' => $hasil->upah_owner_kg,
+                'bagian_pelanggan_kg' => $hasil->bagian_pelanggan_kg,
+            ] : null,
+            'saldo_pelanggan' => $mutasiPelanggan ? [
+                'sebelum_kg' => $mutasiPelanggan->saldo_sebelum_kg,
+                'bertambah_kg' => $mutasiPelanggan->jumlah_kg,
+                'sesudah_kg' => $mutasiPelanggan->saldo_sesudah_kg,
+            ] : null,
+            'stok_upah' => [
+                'upah_owner' => $mutasiOwner ? [
+                    'sebelum_kg' => $mutasiOwner->saldo_sebelum_kg,
+                    'bertambah_kg' => $mutasiOwner->jumlah_kg,
+                    'sesudah_kg' => $mutasiOwner->saldo_sesudah_kg,
+                ] : null,
+                'hak_operator' => $mutasiOperator ? [
+                    'sebelum_kg' => $mutasiOperator->saldo_sebelum_kg,
+                    'bertambah_kg' => $mutasiOperator->jumlah_kg,
+                    'sesudah_kg' => $mutasiOperator->saldo_sesudah_kg,
+                ] : null,
+            ],
+            'riwayat_status' => $padi->log->sortByDesc('id')->values()->map(fn ($l) => [
+                'id' => $l->id,
+                'aksi' => $l->aksi,
+                'keterangan' => $l->keterangan,
+                'user' => $l->user?->only(['id', 'nama']),
+                'created_at' => $l->created_at?->toISOString(),
+            ])->all(),
+        ];
+    }
+
     public function mulaiJemur(PadiMasuk $padi, string $tanggalMulai, ?User $user): PadiMasuk
     {
         return DB::transaction(function () use ($padi, $tanggalMulai, $user) {
@@ -324,6 +485,62 @@ class PadiMasukService
     public function hitungSusut(float $basah, float $kering): float
     {
         return $basah > 0 ? round(($basah - $kering) / $basah * 100, 2) : 0.0;
+    }
+
+    /** Rendemen = (beras bersih / berat kering) x 100, dibulatkan 2 desimal. */
+    public function hitungRendemen(float $berasBersih, float $beratKering): ?float
+    {
+        return $beratKering > 0 ? round($berasBersih / $beratKering * 100, 2) : null;
+    }
+
+    private function ambilPersen(string $kunci): float
+    {
+        $nilai = Pengaturan::where('kunci', $kunci)->value('nilai');
+
+        return $this->bulat((float) ($nilai ?? 0));
+    }
+
+    private function bulat(float $nilai): float
+    {
+        return round($nilai + 0.0000001, 2);
+    }
+
+    private function mutasiSaldoPelanggan(PadiMasuk $padi, float $jumlah, ?User $user, string $jenis): void
+    {
+        $pelanggan = Pelanggan::whereKey($padi->pelanggan_id)->lockForUpdate()->firstOrFail();
+        $sebelum = $this->bulat((float) $pelanggan->saldo_kg);
+        $sesudah = $this->bulat($sebelum + $jumlah);
+
+        $pelanggan->update(['saldo_kg' => $sesudah]);
+        MutasiSaldoPelanggan::create([
+            'pelanggan_id' => $pelanggan->id,
+            'padi_masuk_id' => $padi->id,
+            'jenis' => $jenis,
+            'jumlah_kg' => $jumlah,
+            'saldo_sebelum_kg' => $sebelum,
+            'saldo_sesudah_kg' => $sesudah,
+            'keterangan' => 'Mutasi dari hasil giling '.$padi->nomor_transaksi,
+            'dibuat_oleh' => $user?->id,
+        ]);
+    }
+
+    private function mutasiStok(string $kunci, float $jumlah, PadiMasuk $padi, ?User $user, string $jenis): void
+    {
+        $stok = StokUpahHuller::where('kunci', $kunci)->lockForUpdate()->firstOrFail();
+        $sebelum = $this->bulat((float) $stok->saldo_kg);
+        $sesudah = $this->bulat($sebelum + $jumlah);
+
+        $stok->update(['saldo_kg' => $sesudah]);
+        MutasiStokUpah::create([
+            'stok_upah_huller_id' => $stok->id,
+            'padi_masuk_id' => $padi->id,
+            'jenis' => $jenis,
+            'jumlah_kg' => $jumlah,
+            'saldo_sebelum_kg' => $sebelum,
+            'saldo_sesudah_kg' => $sesudah,
+            'keterangan' => 'Mutasi dari hasil giling '.$padi->nomor_transaksi,
+            'dibuat_oleh' => $user?->id,
+        ]);
     }
 
     /** Ambil ulang baris dengan kunci tulis agar dua permintaan bersamaan tidak saling menimpa. */

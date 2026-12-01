@@ -15,16 +15,22 @@ import '../models/padi_masuk.dart';
 /// yang berisiko tidak berdempetan dengan aksi yang sering dipakai.
 class PadiMasukCard extends StatelessWidget {
   final PadiMasuk padi;
-  final VoidCallback onCetak;
-  final VoidCallback onBagikan;
-  final VoidCallback onVoid;
+  final VoidCallback? onCetak;
+  final VoidCallback? onBagikan;
+  final VoidCallback? onVoid;
+  final VoidCallback? onHapus;
+
+  /// Buka form hasil giling; tombolnya hanya muncul untuk status Siap Giling.
+  final VoidCallback? onHasilGiling;
 
   const PadiMasukCard({
     super.key,
     required this.padi,
-    required this.onCetak,
-    required this.onBagikan,
-    required this.onVoid,
+    this.onCetak,
+    this.onBagikan,
+    this.onVoid,
+    this.onHapus,
+    this.onHasilGiling,
   });
 
   /// Transaksi yang sudah selesai giling tidak bisa dibatalkan (ditolak server).
@@ -118,10 +124,34 @@ class PadiMasukCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (padi.status == 'siap_giling' && onHasilGiling != null) ...[
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    key: Key('btn-hasil-giling-$id'),
+                    onPressed: onHasilGiling,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      textStyle: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.precision_manufacturing_rounded,
+                      size: 18,
+                    ),
+                    label: const Text('Input Hasil Giling'),
+                  ),
+                ],
               ],
             ),
           ),
-          if (!void_)
+          if (!void_ &&
+              (onCetak != null ||
+                  onBagikan != null ||
+                  onVoid != null ||
+                  onHapus != null))
             PopupMenuButton<_Aksi>(
               key: Key('btn-menu-$id'),
               tooltip: 'Aksi',
@@ -130,25 +160,28 @@ class PadiMasukCard extends StatelessWidget {
                 color: AppColors.textMuted,
               ),
               onSelected: (aksi) => switch (aksi) {
-                _Aksi.cetak => onCetak(),
-                _Aksi.bagikan => onBagikan(),
-                _Aksi.batal => onVoid(),
+                _Aksi.cetak => onCetak?.call(),
+                _Aksi.bagikan => onBagikan?.call(),
+                _Aksi.batal => onVoid?.call(),
+                _Aksi.hapus => onHapus?.call(),
               },
               itemBuilder: (_) => [
-                PopupMenuItem(
-                  key: Key('btn-cetak-$id'),
-                  value: _Aksi.cetak,
-                  child: const _IsiMenu(Icons.print_outlined, 'Cetak struk'),
-                ),
-                PopupMenuItem(
-                  key: Key('btn-bagikan-$id'),
-                  value: _Aksi.bagikan,
-                  child: const _IsiMenu(
-                    Icons.share_outlined,
-                    'Bagikan via WhatsApp',
+                if (onCetak != null)
+                  PopupMenuItem(
+                    key: Key('btn-cetak-$id'),
+                    value: _Aksi.cetak,
+                    child: const _IsiMenu(Icons.print_outlined, 'Cetak struk'),
                   ),
-                ),
-                if (_bisaBatal) ...[
+                if (onBagikan != null)
+                  PopupMenuItem(
+                    key: Key('btn-bagikan-$id'),
+                    value: _Aksi.bagikan,
+                    child: const _IsiMenu(
+                      Icons.share_outlined,
+                      'Bagikan via WhatsApp',
+                    ),
+                  ),
+                if (_bisaBatal && onVoid != null) ...[
                   const PopupMenuDivider(),
                   PopupMenuItem(
                     key: Key('btn-void-$id'),
@@ -156,6 +189,18 @@ class PadiMasukCard extends StatelessWidget {
                     child: const _IsiMenu(
                       Icons.cancel_outlined,
                       'Batalkan (Void)',
+                      warna: AppColors.danger,
+                    ),
+                  ),
+                ],
+                if (onHapus != null) ...[
+                  const PopupMenuDivider(),
+                  PopupMenuItem(
+                    key: Key('btn-hapus-$id'),
+                    value: _Aksi.hapus,
+                    child: const _IsiMenu(
+                      Icons.delete_outline_rounded,
+                      'Hapus catatan',
                       warna: AppColors.danger,
                     ),
                   ),
@@ -168,7 +213,7 @@ class PadiMasukCard extends StatelessWidget {
   }
 }
 
-enum _Aksi { cetak, bagikan, batal }
+enum _Aksi { cetak, bagikan, batal, hapus }
 
 class _IsiMenu extends StatelessWidget {
   final IconData ikon;

@@ -89,4 +89,9 @@ class PadiMasuk extends Model
     {
         return $this->hasMany(LogPadiMasuk::class);
     }
+
+    public function hasilGiling(): HasOne
+    {
+        return $this->hasOne(HasilGiling::class);
+    }
 }
