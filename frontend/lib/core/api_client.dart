@@ -16,6 +16,11 @@ class ApiClient {
 
   static String get dasar => _dasar;
 
+  /// Klien HTTP yang dipakai; bisa diganti (mis. `MockClient`) saat test.
+  http.Client klien;
+
+  ApiClient({http.Client? klien}) : klien = klien ?? http.Client();
+
   String? token;
 
   Uri _uri(String path) => Uri.parse('$_dasar$path');
@@ -37,15 +42,20 @@ class ApiClient {
 
   Future<ApiJawaban> delete(String path) => _kirim('DELETE', path);
 
-  Future<ApiJawaban> _kirim(String metode, String path,
-      [Map<String, dynamic>? body]) async {
+  Future<ApiJawaban> _kirim(
+    String metode,
+    String path, [
+    Map<String, dynamic>? body,
+  ]) async {
     try {
       final uri = _uri(path);
       final req = http.Request(metode, uri)
         ..headers.addAll(_header(json: body != null));
       if (body != null) req.body = jsonEncode(body);
 
-      final streamed = await req.send().timeout(const Duration(seconds: 15));
+      final streamed = await klien
+          .send(req)
+          .timeout(const Duration(seconds: 15));
       final jwb = await http.Response.fromStream(streamed);
 
       Map<String, dynamic>? muatan;
@@ -62,7 +72,8 @@ class ApiClient {
       return ApiJawaban(
         status: jwb.statusCode,
         sukses: jwb.statusCode >= 200 && jwb.statusCode < 300,
-        pesan: muatan?['message'] as String? ??
+        pesan:
+            muatan?['message'] as String? ??
             'Permintaan gagal (HTTP ${jwb.statusCode})',
         data: muatan?['data'],
         errors: _rataErrors(muatan?['errors']),

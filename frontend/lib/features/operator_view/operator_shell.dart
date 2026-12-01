@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/sesi.dart';
+import '../pelanggan/pelanggan_controller.dart';
+import '../pengaturan/pengaturan_controller.dart';
+import '../penggilingan/padi_masuk_controller.dart';
 import '../penggilingan/penggilingan_page.dart';
 import 'pengambilan_beras_page.dart';
 
@@ -22,12 +25,26 @@ class _Menu {
 }
 
 class _OperatorShellState extends State<OperatorShell> {
+  final _pelanggan = PelangganController();
+  final _pengaturan = PengaturanController();
+  final _padiMasuk = PadiMasukController();
   int _index = 0;
+
+  @override
+  void dispose() {
+    _pelanggan.dispose();
+    _pengaturan.dispose();
+    _padiMasuk.dispose();
+    super.dispose();
+  }
 
   static const _menu = [
     _Menu('Penggilingan', Icons.grain_outlined, Icons.grain_rounded),
-    _Menu('Pengambilan Beras', Icons.rice_bowl_outlined,
-        Icons.rice_bowl_rounded),
+    _Menu(
+      'Pengambilan Beras',
+      Icons.rice_bowl_outlined,
+      Icons.rice_bowl_rounded,
+    ),
   ];
 
   Future<void> _keluar() async {
@@ -37,13 +54,16 @@ class _OperatorShellState extends State<OperatorShell> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         icon: const Icon(Icons.logout_rounded, size: 32),
         title: const Text('Keluar?', textAlign: TextAlign.center),
-        content: const Text('Anda akan keluar dari aplikasi.',
-            textAlign: TextAlign.center),
+        content: const Text(
+          'Anda akan keluar dari aplikasi.',
+          textAlign: TextAlign.center,
+        ),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
@@ -77,7 +97,9 @@ class _OperatorShellState extends State<OperatorShell> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 13, color: AppColors.textMuted),
+                    fontSize: 13,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ),
             ),
@@ -97,9 +119,13 @@ class _OperatorShellState extends State<OperatorShell> {
           constraints: const BoxConstraints(maxWidth: 640),
           child: IndexedStack(
             index: _index,
-            children: const [
-              PenggilinganPage(),
-              PengambilanBerasPage(),
+            children: [
+              PenggilinganPage(
+                controller: _padiMasuk,
+                pelanggan: _pelanggan,
+                pengaturan: _pengaturan,
+              ),
+              const PengambilanBerasPage(),
             ],
           ),
         ),

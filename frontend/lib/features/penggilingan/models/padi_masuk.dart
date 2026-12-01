@@ -110,7 +110,8 @@ class PadiMasuk {
 }
 
 String _nomorFallback(DateTime tanggal, dynamic id) {
-  final pendek = '${tanggal.year.toString().padLeft(4, '0')}'
+  final pendek =
+      '${tanggal.year.toString().padLeft(4, '0')}'
       '${tanggal.month.toString().padLeft(2, '0')}'
       '${tanggal.day.toString().padLeft(2, '0')}';
   final urutan = id is int ? id.toString().padLeft(4, '0') : '0000';

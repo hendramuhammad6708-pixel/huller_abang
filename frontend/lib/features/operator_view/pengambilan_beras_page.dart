@@ -23,8 +23,10 @@ class PengambilanBerasPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            const Text('Catat beras yang diambil pelanggan',
-                style: TextStyle(color: AppColors.textMuted)),
+            const Text(
+              'Catat beras yang diambil pelanggan',
+              style: TextStyle(color: AppColors.textMuted),
+            ),
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(28),
@@ -35,8 +37,11 @@ class PengambilanBerasPage extends StatelessWidget {
               ),
               child: const Column(
                 children: [
-                  Icon(Icons.rice_bowl_rounded,
-                      size: 56, color: AppColors.mintText),
+                  Icon(
+                    Icons.rice_bowl_rounded,
+                    size: 56,
+                    color: AppColors.mintText,
+                  ),
                   SizedBox(height: 16),
                   Text(
                     'Modul Pengambilan Beras\nSegera Hadir',
@@ -50,7 +55,7 @@ class PengambilanBerasPage extends StatelessWidget {
                   SizedBox(height: 8),
                   Text(
                     'Pengambilan beras dan daftar pelanggan\n'
-                        'yang belum mengambil akan muncul di sini.',
+                    'yang belum mengambil akan muncul di sini.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.textMuted),
                   ),

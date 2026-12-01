@@ -79,7 +79,8 @@ class _RiwayatPadiPageState extends State<RiwayatPadiPage> {
     final ok = await konfirmasiHapus(
       context,
       judul: 'Hapus catatan?',
-      pesan: 'Padi masuk ${p.pelangganNama} '
+      pesan:
+          'Padi masuk ${p.pelangganNama} '
           '(${formatKg(p.beratKg)}, ${formatTanggal(p.tanggal)}) akan dihapus.',
     );
     if (!ok || !mounted) return;
@@ -120,8 +121,11 @@ class _RiwayatPadiPageState extends State<RiwayatPadiPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge(
-          [widget.controller, widget.pelanggan, widget.pengaturan]),
+      listenable: Listenable.merge([
+        widget.controller,
+        widget.pelanggan,
+        widget.pengaturan,
+      ]),
       builder: (context, _) => LayoutBuilder(
         builder: (context, batas) =>
             _buildPage(context, jarakSamping(batas.maxWidth)),
@@ -184,7 +188,8 @@ class _RiwayatPadiPageState extends State<RiwayatPadiPage> {
                     : KeadaanKosong(
                         icon: Icons.grain_rounded,
                         judul: 'Belum ada padi masuk',
-                        pesan: 'Catat setiap padi yang datang agar riwayat '
+                        pesan:
+                            'Catat setiap padi yang datang agar riwayat '
                             'dan bagi hasil tercatat rapi.',
                         labelAksi: 'Catat padi masuk',
                         onAksi: _bukaForm,
@@ -198,13 +203,13 @@ class _RiwayatPadiPageState extends State<RiwayatPadiPage> {
                   itemBuilder: (_, i) => switch (baris[i]) {
                     final _Kelompok k => _judulTanggal(k),
                     final PadiMasuk p => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: PadiMasukCard(
-                          padi: p,
-                          onHapus: () => _hapus(p),
-                          onHasilGiling: () => _hasilGiling(p),
-                        ),
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: PadiMasukCard(
+                        padi: p,
+                        onHapus: () => _hapus(p),
+                        onHasilGiling: () => _hasilGiling(p),
                       ),
+                    ),
                     _ => const SizedBox.shrink(),
                   },
                 ),
@@ -216,78 +221,91 @@ class _RiwayatPadiPageState extends State<RiwayatPadiPage> {
   }
 
   Widget _judulTanggal(_Kelompok k) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(_labelTanggal(k.tanggal),
-                  style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textDark)),
+    padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            _labelTanggal(k.tanggal),
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textDark,
             ),
-            Text(formatKg(k.totalKg),
-                style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textMuted)),
-          ],
+          ),
         ),
-      );
+        Text(
+          formatKg(k.totalKg),
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textMuted,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _ringkasan(int jumlah, double totalKg, bool adaFilter) => PanelHero(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    adaFilter ? 'Total padi masuk (terfilter)' : 'Total padi masuk',
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        color: Colors.white.withValues(alpha: 0.8)),
+    padding: const EdgeInsets.all(18),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                adaFilter ? 'Total padi masuk (terfilter)' : 'Total padi masuk',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: Colors.white.withValues(alpha: 0.8),
+                ),
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  formatKg(totalKg),
+                  key: const Key('total-kg'),
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
                   ),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      formatKg(totalKg),
-                      key: const Key('total-kg'),
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.aksen,
-                borderRadius: BorderRadius.circular(AppRadius.sedang),
-              ),
-              child: Column(
-                children: [
-                  Text('$jumlah',
-                      style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primaryDark)),
-                  const Text('transaksi',
-                      style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primaryDark)),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      );
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.aksen,
+            borderRadius: BorderRadius.circular(AppRadius.sedang),
+          ),
+          child: Column(
+            children: [
+              Text(
+                '$jumlah',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryDark,
+                ),
+              ),
+              const Text(
+                'transaksi',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primaryDark,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

@@ -27,8 +27,11 @@ class PadiMasukCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
       child: Row(
         children: [
-          const IkonKotak(Icons.grain_rounded,
-              latar: AppColors.goldSoft, warna: AppColors.aksen),
+          const IkonKotak(
+            Icons.grain_rounded,
+            latar: AppColors.goldSoft,
+            warna: AppColors.aksen,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -49,8 +52,11 @@ class PadiMasukCard extends StatelessWidget {
                   children: [
                     if (padi.kelasNama.isNotEmpty) ...[
                       Flexible(
-                        child: Lencana(padi.kelasNama,
-                            latar: AppColors.goldSoft, warna: AppColors.gold),
+                        child: Lencana(
+                          padi.kelasNama,
+                          latar: AppColors.goldSoft,
+                          warna: AppColors.gold,
+                        ),
                       ),
                       const SizedBox(width: 8),
                     ],
@@ -61,7 +67,9 @@ class PadiMasukCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              fontSize: 12.5, color: AppColors.textMuted),
+                            fontSize: 12.5,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ),
                   ],
@@ -108,8 +116,11 @@ class PadiMasukCard extends StatelessWidget {
           IconButton(
             tooltip: 'Hapus catatan',
             onPressed: onHapus,
-            icon: const Icon(Icons.delete_outline_rounded,
-                size: 20, color: AppColors.textMuted),
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
           ),
         ],
       ),
