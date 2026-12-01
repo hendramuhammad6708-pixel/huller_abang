@@ -26,8 +26,45 @@ class PenjemuranService {
 
   dynamic _handle(http.Response res) {
     final body = res.body.isEmpty ? {} : jsonDecode(res.body);
-    if (res.statusCode >= 200 && res.statusCode < 300) return body['data'] ?? body;
-    throw Exception((body is Map ? body['message'] : null) ?? 'Permintaan gagal (${res.statusCode})');
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return body['data'] ?? body;
+    }
+    throw Exception(_pesanGalat(body, res.statusCode));
+  }
+
+  String _pesanGalat(dynamic body, int statusCode) {
+    final rincian = <String>{};
+
+    void tambah(dynamic v) {
+      if (v is String && v.trim().isNotEmpty) {
+        rincian.add(v.trim());
+      } else if (v is Map && v['message'] != null) {
+        tambah(v['message']);
+      } else if (v is Iterable) {
+        for (final e in v) {
+          tambah(e);
+        }
+      }
+    }
+
+    if (body is Map) {
+      final errors = body['errors'];
+      if (errors is List) {
+        for (final e in errors) {
+          tambah(e);
+        }
+      } else if (errors is Map) {
+        for (final v in errors.values) {
+          tambah(v);
+        }
+      }
+      if (rincian.isNotEmpty) return rincian.join('\n');
+
+      final message = body['message'];
+      if (message is String && message.trim().isNotEmpty) return message.trim();
+    }
+
+    return 'Permintaan gagal ($statusCode)';
   }
 
   Future<List<Penjemuran>> ambilSemua({
@@ -47,7 +84,9 @@ class PenjemuranService {
         .timeout(const Duration(seconds: 15));
     final data = _handle(res);
     if (data is List) {
-      return data.map((e) => Penjemuran.fromJson(e as Map<String, dynamic>)).toList();
+      return data
+          .map((e) => Penjemuran.fromJson(e as Map<String, dynamic>))
+          .toList();
     }
     return [];
   }
@@ -61,11 +100,18 @@ class PenjemuranService {
     _handle(res);
   }
 
-  Future<void> selesai(int id, DateTime tanggalSelesai, double beratKering) async {
+  Future<void> selesai(
+    int id,
+    DateTime tanggalSelesai,
+    double beratKering,
+  ) async {
     final res = await http.post(
       _uri('/penjemuran/$id/selesai'),
       headers: await _headers(),
-      body: jsonEncode({'tanggal_selesai': _fmt(tanggalSelesai), 'berat_kering': beratKering}),
+      body: jsonEncode({
+        'tanggal_selesai': _fmt(tanggalSelesai),
+        'berat_kering': beratKering,
+      }),
     );
     _handle(res);
   }

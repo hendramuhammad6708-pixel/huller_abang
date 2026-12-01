@@ -8,8 +8,6 @@ import '../pelanggan/widgets/format.dart';
 import 'penjemuran_model.dart';
 import 'penjemuran_service.dart';
 
-const int minHariJemur = 2; // peringatan jika jemur < 2 hari
-
 class PenjemuranPage extends StatefulWidget {
   final PenjemuranService? service;
   final PelangganController? pelanggan;
@@ -90,7 +88,8 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
       context: context,
       initialDate: DateTime.now(),
       firstDate: p.tanggalMasuk,
-      lastDate: DateTime.now().add(const Duration(days: 1)),
+      // Server menolak tanggal di masa depan
+      lastDate: DateTime.now(),
       helpText: 'Tanggal mulai jemur',
     );
     if (tanggal == null || !mounted) return;
@@ -105,6 +104,15 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
   }
 
   Future<void> _selesai(Penjemuran p) async {
+    if (!p.bolehDiselesaikan) {
+      final paling = p.tanggalPalingCepatSelesai;
+      _pesan(
+        'Belum bisa diselesaikan: minimal $minHariJemur hari jemur. '
+        'Paling cepat ${_tgl(paling)}.',
+        galat: true,
+      );
+      return;
+    }
     final hasil = await showModalBottomSheet<_HasilJemur>(
       context: context,
       isScrollControlled: true,
@@ -491,6 +499,32 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
                 ? '-'
                 : '${p.persenSusut!.toStringAsFixed(1)}%',
           ),
+          if (p.status == StatusPenjemuran.dijemur && !p.bolehDiselesaikan) ...[
+            const SizedBox(height: 10),
+            Row(
+              key: Key('info-belum-bisa-selesai-${p.id}'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.hourglass_top_rounded,
+                  size: 16,
+                  color: AppColors.gold,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Belum bisa diselesaikan: minimal $minHariJemur hari '
+                    'jemur. Paling cepat ${_tgl(p.tanggalPalingCepatSelesai)}.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.gold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (p.status != StatusPenjemuran.siapGiling) ...[
             const SizedBox(height: 12),
             SizedBox(
@@ -502,7 +536,8 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
                       label: const Text('Mulai jemur'),
                     )
                   : FilledButton.icon(
-                      onPressed: () => _selesai(p),
+                      key: Key('btn-selesaikan-${p.id}'),
+                      onPressed: p.bolehDiselesaikan ? () => _selesai(p) : null,
                       icon: const Icon(Icons.check_circle_outline_rounded),
                       label: const Text('Selesaikan penjemuran'),
                     ),
@@ -540,6 +575,8 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
     ),
   );
 }
+
+DateTime _hari(DateTime d) => DateTime(d.year, d.month, d.day);
 
 String _tgl(DateTime? d) => d == null
     ? '-'
@@ -660,26 +697,30 @@ class _FormSelesai extends StatefulWidget {
 class _FormSelesaiState extends State<_FormSelesai> {
   final _key = GlobalKey<FormState>();
   final _kering = TextEditingController();
-  DateTime _selesai = DateTime.now();
 
   Penjemuran get p => widget.item;
+  DateTime get _mulai => p.tanggalMulai ?? p.tanggalMasuk;
+
+  // Tanggal selesai paling cepat = mulai + minHariJemur hari; paling lambat hari ini
+  late final DateTime _paling =
+      p.tanggalPalingCepatSelesai ??
+      _hari(_mulai).add(const Duration(days: minHariJemur));
+  late DateTime _selesai = _hari(DateTime.now()).isBefore(_hari(_paling))
+      ? _hari(_paling)
+      : _hari(DateTime.now());
+
   double? get _k => double.tryParse(_kering.text.replaceAll(',', '.'));
-  int get _durasi => DateTime(_selesai.year, _selesai.month, _selesai.day)
-      .difference(
-        DateTime(
-          p.tanggalMulai!.year,
-          p.tanggalMulai!.month,
-          p.tanggalMulai!.day,
-        ),
-      )
-      .inDays;
+  int get _durasi => _hari(_selesai).difference(_hari(_mulai)).inDays;
 
   Future<void> _pilihTanggal() async {
+    final hariIni = _hari(DateTime.now());
     final t = await showDatePicker(
       context: context,
       initialDate: _selesai,
-      firstDate: p.tanggalMulai!,
-      lastDate: DateTime.now().add(const Duration(days: 1)),
+      firstDate: _hari(_paling),
+      // Server menolak tanggal di masa depan
+      lastDate: hariIni.isBefore(_hari(_paling)) ? _hari(_paling) : hariIni,
+      helpText: 'Tanggal selesai (minimal $minHariJemur hari jemur)',
     );
     if (t != null) setState(() => _selesai = t);
   }
@@ -781,21 +822,6 @@ class _FormSelesaiState extends State<_FormSelesai> {
                 ],
               ),
             ),
-            if (_durasi < minHariJemur) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.goldSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.kecil),
-                ),
-                child: const Text(
-                  'Durasi jemur kurang dari $minHariJemur hari. Padi mungkin '
-                  'belum cukup kering, tetapi hasil tetap bisa disimpan.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.gold),
-                ),
-              ),
-            ],
             const SizedBox(height: 16),
             Row(
               children: [
