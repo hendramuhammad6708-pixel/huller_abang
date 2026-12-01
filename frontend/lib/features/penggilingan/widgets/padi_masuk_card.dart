@@ -11,7 +11,15 @@ class PadiMasukCard extends StatelessWidget {
   final PadiMasuk padi;
   final VoidCallback onHapus;
 
-  const PadiMasukCard({super.key, required this.padi, required this.onHapus});
+  /// Buka form hasil giling; tombolnya hanya muncul untuk status Siap Giling.
+  final VoidCallback? onHasilGiling;
+
+  const PadiMasukCard({
+    super.key,
+    required this.padi,
+    required this.onHapus,
+    this.onHasilGiling,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +66,26 @@ class PadiMasukCard extends StatelessWidget {
                       ),
                   ],
                 ),
+                if (padi.status == 'siap_giling' && onHasilGiling != null) ...[
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    key: Key('btn-hasil-giling-${padi.id ?? 0}'),
+                    onPressed: onHasilGiling,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      textStyle: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.precision_manufacturing_rounded,
+                      size: 18,
+                    ),
+                    label: const Text('Input Hasil Giling'),
+                  ),
+                ],
               ],
             ),
           ),

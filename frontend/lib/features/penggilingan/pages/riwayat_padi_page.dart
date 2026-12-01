@@ -11,6 +11,7 @@ import '../models/padi_masuk.dart';
 import '../padi_masuk_controller.dart';
 import '../widgets/filter_padi_bar.dart';
 import '../widgets/padi_masuk_card.dart';
+import 'form_hasil_giling_page.dart';
 import 'form_padi_masuk_page.dart';
 
 /// Judul kelompok tanggal di riwayat beserta subtotalnya.
@@ -53,6 +54,20 @@ class _RiwayatPadiPageState extends State<RiwayatPadiPage> {
         builder: (_) => FormPadiMasukPage(
           controller: widget.controller,
           pelanggan: widget.pelanggan,
+          pengaturan: widget.pengaturan,
+        ),
+      ),
+    );
+    if (pesan != null && mounted) tampilkanPesan(context, pesan);
+  }
+
+  Future<void> _hasilGiling(PadiMasuk p) async {
+    final pesan = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormHasilGilingPage(
+          padi: p,
+          controller: widget.controller,
           pengaturan: widget.pengaturan,
         ),
       ),
@@ -185,7 +200,10 @@ class _RiwayatPadiPageState extends State<RiwayatPadiPage> {
                     final PadiMasuk p => Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: PadiMasukCard(
-                            padi: p, onHapus: () => _hapus(p)),
+                          padi: p,
+                          onHapus: () => _hapus(p),
+                          onHasilGiling: () => _hasilGiling(p),
+                        ),
                       ),
                     _ => const SizedBox.shrink(),
                   },
