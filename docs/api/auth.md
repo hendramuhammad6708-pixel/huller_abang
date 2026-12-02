@@ -44,5 +44,5 @@ Publik. Respons `200` bila server dan database hidup, `500` bila database tidak 
 Butuh token (owner dan operator). `data` berisi:
 `total_operator`, `operator_aktif`, `total_pelanggan`, `pelanggan_per_tipe` (`pengepul`, `petani`, `milik_huller`), `total_kelas_padi`, `total_pengaturan`,
 `padi_masuk` (`jumlah_transaksi`, `total_berat_kg`, `hari_ini` { `jumlah_transaksi`, `total_berat_kg` }),
-`penjemuran` (`sedang_dijemur`, `siap_giling`), `transaksi` (sama dengan `padi_masuk.jumlah_transaksi`), dan `stok` (masih `0`).
+`penjemuran` (`sedang_dijemur`, `siap_giling`), `transaksi` (sama dengan `padi_masuk.jumlah_transaksi`), `stok` (total stok upah owner + hak operator), `stok_upah` (`upah_owner_kg`, `hak_operator_kg`, `total_kg`), `saldo_titip_kg` (total `pelanggan.saldo_kg`), dan `rendemen_rata_rata_persen` (`null` bila belum ada hasil giling).
 Transaksi `void` tidak dihitung.

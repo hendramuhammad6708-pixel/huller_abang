@@ -206,11 +206,7 @@ class _DetailPelangganPageState extends State<DetailPelangganPage> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  formatTerakhir(
-                    r.tanggalTerakhir,
-                    status: r.statusTerakhir ?? '',
-                    statusLabel: r.statusTerakhirLabel ?? '',
-                  ),
+                  formatTerakhir(r.tanggalTerakhir),
                   style: const TextStyle(
                     fontSize: 12.5,
                     color: AppColors.textMuted,

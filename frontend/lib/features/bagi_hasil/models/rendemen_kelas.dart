@@ -1,27 +1,26 @@
 /// Satu baris rendemen per kelas padi.
 ///
-/// Rumus: (berat beras bersih / berat padi yang digiling) x 100%.
-/// Sumber berat padi adalah `berat_basah_kg` dari transaksi padi masuk.
-/// `berat_kering_kg` (hasil penjemuran) SENGAJA tidak dipakai sebagai
-/// beras bersih karena keduanya bukan ukuran yang sama.
+/// Rumus: (berat beras bersih / berat kering padi) x 100%.
+/// Penyebut memakai `berat_kering_kg`, sama dengan perhitungan backend
+/// (`hasil_giling.rendemen_persen`) dan kartu kalkulasi di form giling.
 class RendemenKelas {
   final int kelasId;
   final String namaKelas;
-  final double beratPadiKg;
+  final double beratKeringKg;
   final double berasBersihKg;
   final int jumlahTransaksi;
 
   const RendemenKelas({
     required this.kelasId,
     required this.namaKelas,
-    required this.beratPadiKg,
+    required this.beratKeringKg,
     required this.berasBersihKg,
     required this.jumlahTransaksi,
   });
 
   double? get rendemenPersen {
-    if (beratPadiKg <= 0 || berasBersihKg <= 0) return null;
-    final hasil = berasBersihKg / beratPadiKg * 100;
+    if (beratKeringKg <= 0 || berasBersihKg <= 0) return null;
+    final hasil = berasBersihKg / beratKeringKg * 100;
     if (!hasil.isFinite || hasil > 100) return null;
     return hasil;
   }
@@ -42,15 +41,15 @@ class DataRendemen {
     required this.jumlahDataTidakValid,
   });
 
-  double get totalPadiKg =>
-      items.fold(0.0, (jumlah, e) => jumlah + e.beratPadiKg);
+  double get totalBeratKeringKg =>
+      items.fold(0.0, (jumlah, e) => jumlah + e.beratKeringKg);
 
   double get totalBerasBersihKg =>
       items.fold(0.0, (jumlah, e) => jumlah + e.berasBersihKg);
 
   double? get rendemenRataRata {
-    if (totalPadiKg <= 0) return null;
-    return totalBerasBersihKg / totalPadiKg * 100;
+    if (totalBeratKeringKg <= 0) return null;
+    return totalBerasBersihKg / totalBeratKeringKg * 100;
   }
 
   /// [items] adalah `data.items` dari `GET /api/padi-masuk`.
@@ -69,12 +68,10 @@ class DataRendemen {
       if (entry is! Map<String, dynamic>) continue;
       dibaca++;
 
-      final padi = _angka(entry['berat_basah_kg']);
-      // Hanya field ini yang merupakan beras bersih. Jangan membaca
-      // berat_kering_kg / penjemuran.berat_kering_kg.
-      final beras = _angka(entry['berat_bersih_kg']);
-      if (padi == null || beras == null) continue;
-      if (padi <= 0 || beras <= 0 || beras > padi) {
+      final kering = _angka(entry['berat_kering_kg']);
+      final beras = _beratBersih(entry);
+      if (kering == null || beras == null) continue;
+      if (kering <= 0 || beras <= 0 || beras > kering) {
         tidakValid++;
         continue;
       }
@@ -97,7 +94,7 @@ class DataRendemen {
         id,
         () => _Akumulasi(kelasId: id, namaKelas: nama),
       );
-      akumulasi.beratPadiKg += padi;
+      akumulasi.beratKeringKg += kering;
       akumulasi.berasBersihKg += beras;
       akumulasi.jumlahTransaksi++;
       if (akumulasi.namaKelas == 'Kelas tidak diketahui' &&
@@ -112,7 +109,7 @@ class DataRendemen {
               (e) => RendemenKelas(
                 kelasId: e.kelasId,
                 namaKelas: e.namaKelas,
-                beratPadiKg: e.beratPadiKg,
+                beratKeringKg: e.beratKeringKg,
                 berasBersihKg: e.berasBersihKg,
                 jumlahTransaksi: e.jumlahTransaksi,
               ),
@@ -129,6 +126,18 @@ class DataRendemen {
     );
   }
 
+  /// API baru mengirim `berat_bersih_kg` di level atas; bentuk lama
+  /// menyimpannya di `hasil_giling.berat_beras_bersih_kg`.
+  static double? _beratBersih(Map<String, dynamic> entry) {
+    final langsung = _angka(entry['berat_bersih_kg']);
+    if (langsung != null) return langsung;
+    final hasil = entry['hasil_giling'];
+    if (hasil is Map) {
+      return _angka(hasil['berat_beras_bersih_kg']);
+    }
+    return null;
+  }
+
   static double? _angka(dynamic nilai) {
     final hasil = nilai is num
         ? nilai.toDouble()
@@ -140,7 +149,7 @@ class DataRendemen {
 class _Akumulasi {
   final int kelasId;
   String namaKelas;
-  double beratPadiKg = 0;
+  double beratKeringKg = 0;
   double berasBersihKg = 0;
   int jumlahTransaksi = 0;
 

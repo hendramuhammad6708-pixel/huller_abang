@@ -231,7 +231,7 @@ class PadiMasukTest extends TestCase
         $this->postJson("/api/padi-masuk/{$padi->id}/void", ['alasan' => 'Salah input'])->assertStatus(409);
     }
 
-    public function test_selesai_giling_hanya_dari_siap_giling(): void
+    public function test_selesai_giling_tanpa_hasil_giling_ditolak(): void
     {
         $padi = $this->buat();
 
@@ -240,9 +240,13 @@ class PadiMasukTest extends TestCase
         $padi->update(['status_transaksi' => PadiMasuk::STATUS_SIAP_GILING]);
 
         $this->postJson("/api/padi-masuk/{$padi->id}/selesai-giling")
-            ->assertOk()
-            ->assertJsonPath('data.status', 'selesai_giling')
-            ->assertJsonPath('data.tanggal_selesai_giling', now()->toDateString());
+            ->assertStatus(409)
+            ->assertJsonPath('success', false);
+
+        $this->assertDatabaseHas('padi_masuk', [
+            'id' => $padi->id,
+            'status_transaksi' => PadiMasuk::STATUS_SIAP_GILING,
+        ]);
     }
 
     public function test_log_transaksi(): void

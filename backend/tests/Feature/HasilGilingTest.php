@@ -47,9 +47,9 @@ class HasilGilingTest extends TestCase
             'tanggal' => now()->subDays(5)->toDateString(),
             'pelanggan_id' => $this->pelanggan->id,
             'kelas_padi_id' => $this->kelas->id,
-            'berat_basah_kg' => 500,
-            'berat_kering_kg' => 400,
-            'persen_susut' => 20,
+            'berat_basah_kg' => 1300,
+            'berat_kering_kg' => 1000,
+            'persen_susut' => 23.08,
             'status_transaksi' => PadiMasuk::STATUS_SIAP_GILING,
         ], $ubah));
     }
@@ -73,7 +73,13 @@ class HasilGilingTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.status', 'selesai_giling')
             ->assertJsonPath('data.hasil_giling.berat_beras_bersih_kg', 650)
-            ->assertJsonPath('data.hasil_giling.operator.id', $this->operator->id);
+            ->assertJsonPath('data.hasil_giling.operator.id', $this->operator->id)
+            ->assertJsonPath('data.berat_bersih_kg', 650)
+            ->assertJsonPath('data.rendemen_persen', 65)
+            ->assertJsonPath('data.bagian_pelanggan_kg', 617.5)
+            ->assertJsonPath('data.upah_kotor_kg', 32.5)
+            ->assertJsonPath('data.hak_operator_kg', 1.63)
+            ->assertJsonPath('data.upah_owner_kg', 30.87);
 
         $this->assertDatabaseHas('hasil_giling', [
             'padi_masuk_id' => $padi->id,
@@ -82,7 +88,7 @@ class HasilGilingTest extends TestCase
             'hak_operator_kg' => 1.63,
             'upah_owner_kg' => 30.87,
             'bagian_pelanggan_kg' => 617.50,
-            'rendemen_persen' => 162.50,
+            'rendemen_persen' => 65.00,
         ]);
 
         $this->assertDatabaseHas('pelanggan', ['id' => $this->pelanggan->id, 'saldo_kg' => 617.50]);
@@ -177,10 +183,10 @@ class HasilGilingTest extends TestCase
         $this->getJson("/api/padi-masuk/{$padi->id}/rincian")
             ->assertOk()
             ->assertJsonPath('data.transaksi.nomor_transaksi', $padi->fresh()->nomor_transaksi)
-            ->assertJsonPath('data.berat.berat_basah_kg', 500)
-            ->assertJsonPath('data.berat.rendemen_persen', 162.5)
+            ->assertJsonPath('data.berat.berat_basah_kg', 1300)
+            ->assertJsonPath('data.berat.rendemen_persen', 65)
             ->assertJsonPath('data.hasil_giling.berat_beras_bersih_kg', 650)
-            ->assertJsonPath('data.hasil_giling.rendemen_persen', 162.5)
+            ->assertJsonPath('data.hasil_giling.rendemen_persen', 65)
             ->assertJsonPath('data.perhitungan_upah.upah_kotor_kg', 32.5)
             ->assertJsonPath('data.perhitungan_upah.hak_operator_kg', 1.63)
             ->assertJsonPath('data.perhitungan_upah.upah_owner_kg', 30.87)

@@ -42,7 +42,8 @@ Respons `200`:
   "data": {
     "items": [
       { "id": 1, "nama": "Pak Budi", "kontak": "081234567890",
-        "tipe_pelanggan": "petani", "created_at": "2026-10-20T09:30:36.000000Z" }
+        "tipe_pelanggan": "petani", "saldo_kg": 617.5,
+        "created_at": "2026-10-20T09:30:36.000000Z" }
     ],
     "meta": { "page": 1, "limit": 10, "total": 1 }
   }
@@ -52,7 +53,7 @@ Pelanggan yang sudah dihapus tidak ikut tampil.
 
 ## GET /api/pelanggan/{id} — detail
 
-Respons `200`: `data` berisi `id, nama, kontak, tipe_pelanggan, created_at, updated_at`, dan `dibuat_oleh` (`{ id, nama, role }` pembuatnya, atau `null` untuk data lama) agar owner bisa meninjau pelanggan yang ditambah operator.
+Respons `200`: `data` berisi `id, nama, kontak, tipe_pelanggan, saldo_kg, created_at, updated_at`, dan `dibuat_oleh` (`{ id, nama, role }` pembuatnya, atau `null` untuk data lama) agar owner bisa meninjau pelanggan yang ditambah operator.
 Respons `404` jika id tidak ada atau sudah dihapus.
 
 ## GET /api/pelanggan/{id}/riwayat-transaksi — riwayat transaksi pelanggan
@@ -66,7 +67,7 @@ Respons `200` (diurutkan dari tanggal terbaru, lalu id terbesar):
   "message": "Riwayat transaksi pelanggan",
   "data": {
     "pelanggan": { "id": 1, "nama": "Pak Budi", "kontak": "081234567890",
-      "tipe_pelanggan": "petani", "status_terakhir": "dijemur",
+      "tipe_pelanggan": "petani", "saldo_kg": 617.5, "status_terakhir": "dijemur",
       "status_terakhir_label": "Dijemur", "tanggal_terakhir": "2026-10-26" },
     "terakhir": { "id": 12, "status": "dijemur", "status_label": "Dijemur", "...": "..." },
     "items": [
@@ -74,14 +75,15 @@ Respons `200` (diurutkan dari tanggal terbaru, lalu id terbesar):
         "pelanggan": { "id": 1, "nama": "Pak Budi", "terhapus": false },
         "kelas_padi": { "id": 2, "nama_kelas": "Premium" },
         "berat_basah_kg": 250.5, "berat_kering_kg": null, "persen_susut": null,
+        "berat_bersih_kg": null, "bagian_pelanggan_kg": null, "rendemen_persen": null,
         "catatan": null, "status": "masuk", "status_label": "Masuk",
-        "penjemuran": null }
+        "penjemuran": null, "hasil_giling": null }
     ],
     "meta": { "page": 1, "limit": 10, "total": 1 }
   }
 }
 ```
-Format tiap `items` dan `terakhir` sama dengan `GET /api/padi-masuk` (lihat `padi-masuk.md`); `terakhir` bernilai `null` jika pelanggan belum punya transaksi.
+Format tiap `items` dan `terakhir` sama dengan `GET /api/padi-masuk` (lihat `padi-masuk.md`); `terakhir` bernilai `null` jika pelanggan belum punya transaksi. `pelanggan.saldo_kg` adalah saldo beras terkini (bukan berat transaksi), sedangkan `bagian_pelanggan_kg` pada setiap item adalah hasil transaksi giling tersebut; nilainya `null` selama belum ada hasil giling.
 
 `status_terakhir`, `status_terakhir_label`, dan `tanggal_terakhir` diambil dari transaksi aktif terbaru (bukan `void`), diurutkan dari `tanggal` lalu `id` terbesar, dan tidak dipengaruhi filter `status`/tanggal. `tanggal_terakhir` memakai `tanggal_selesai_giling`, lalu `penjemuran.tanggal_mulai`, lalu `tanggal`. Flutter memakai status ini untuk memilih teks ringkasan: `dijemur` → "Sedang Dijemur X hari", `siap_giling` → "Siap Giling X hari", `selesai_giling` → "Giling X hari lalu"; `void` tidak dipakai sebagai status terakhir.
 

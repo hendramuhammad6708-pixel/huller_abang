@@ -10,6 +10,10 @@ String formatKg(double kg) {
   return '${parts.length > 1 ? '$intPart,${parts[1]}' : intPart} kg';
 }
 
+/// Persen susut dengan koma desimal dan tanda persen.
+String formatPersenSusut(double nilai, {int desimal = 1}) =>
+    '${nilai.toStringAsFixed(desimal).replaceAll('.', ',')}%';
+
 String formatTerakhir(DateTime? date) {
   if (date == null) return 'Belum pernah giling';
   final today = DateTime.now();

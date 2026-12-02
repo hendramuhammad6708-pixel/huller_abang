@@ -17,12 +17,16 @@ Pelanggaran urutan dijawab `409` dengan pesan yang menjelaskan alasannya.
   "berat_basah_kg": 250.5, "catatan": null,
   "status": "dijemur", "status_label": "Dijemur",
   "berat_kering_kg": null, "persen_susut": null, "tanggal_selesai_giling": null,
+  "berat_bersih_kg": null, "rendemen_persen": null, "bagian_pelanggan_kg": null,
+  "upah_kotor_kg": null, "hak_operator_kg": null, "upah_owner_kg": null,
   "void_reason": null, "void_by": null,
   "penjemuran": { "tanggal_mulai": "2026-10-27", "tanggal_selesai": null, "berat_kering_kg": null, "durasi_hari": 2 },
+  "hasil_giling": null,
   "created_at": "2026-10-26T02:15:00.000000Z"
 }
 ```
 `nomor_transaksi` dibuat otomatis (`PM-` + tanggal + id 4 digit). `penjemuran` bernilai `null` sebelum penjemuran dimulai.
+Setelah hasil giling tersimpan, field top-level `berat_bersih_kg`, `rendemen_persen` (beras bersih / **berat kering** x 100), `bagian_pelanggan_kg`, `upah_kotor_kg`, `hak_operator_kg`, dan `upah_owner_kg` berisi angka; `hasil_giling` juga memuat rincian yang sama beserta `persen_upah`, `persen_hak_operator`, dan `operator`.
 
 ## GET /api/padi-masuk
 Query (opsional): `dari`, `sampai` (`YYYY-MM-DD`, sampai tidak boleh sebelum dari), `pelanggan_id`, `kelas_padi_id`, `status`, `page` (default 1), `limit` (default 10, maksimal 100 — lebih dari itu `422`).
@@ -62,6 +66,7 @@ Body `{ "alasan": "Salah input berat" }` (wajib, 3–255 karakter). Data tidak d
 ## POST /api/padi-masuk/{id}/selesai-giling
 Body opsional `{ "tanggal_selesai_giling": "2026-10-30" }` (default hari ini; tidak boleh sebelum tanggal padi masuk atau di masa depan).
 Hanya dari status `siap_giling`, selain itu `409`.
+**Wajib lewat `POST /api/padi-masuk/{id}/hasil-giling` lebih dahulu**: endpoint ini menolak `409` bila belum ada hasil giling agar saldo pelanggan dan stok upah tidak terlewat. Endpoint dipertahankan untuk kompatibilitas.
 
 ## GET /api/padi-masuk/{id}/log
 Jejak audit, terbaru dulu, berpaginasi (`page`, `limit`). Aksi: `dibuat`, `diubah`, `void`, `mulai_jemur`, `selesai_jemur`, `ubah_jemur`, `selesai_giling`.

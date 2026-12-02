@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/app_theme.dart';
-import '../../../core/sesi.dart';
 import '../../../core/ui.dart';
 import '../../pelanggan/models/pelanggan.dart';
 import '../../pelanggan/pelanggan_controller.dart';
@@ -222,7 +221,7 @@ class _FormPadiMasukPageState extends State<FormPadiMasukPage> {
         OutlinedButton.icon(
           key: const Key('btn-simpan-lagi'),
           onPressed: _sedangSimpan ? null : () => _simpan(lagi: true),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           icon: const Icon(Icons.playlist_add_rounded),
           label: const Text('Simpan & Catat Lagi'),
         ),
@@ -281,19 +280,18 @@ class _FormPadiMasukPageState extends State<FormPadiMasukPage> {
                       ),
                     ),
                   ),
-                  if (Sesi.instance.owner) ...[
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        key: const Key('btn-tambah-pelanggan-baru'),
-                        onPressed:
-                            _sedangSimpan ? null : _tambahPelangganBaru,
-                        icon: const Icon(Icons.add_rounded, size: 20),
-                        label: const Text('Tambah Pelanggan Baru'),
-                      ),
+                  // Owner dan operator boleh menambah pelanggan baru dari sini;
+                  // operator hanya dapat memilih tipe petani atau pengepul.
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      key: const Key('btn-tambah-pelanggan-baru'),
+                      onPressed: _sedangSimpan ? null : _tambahPelangganBaru,
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: const Text('Tambah Pelanggan Baru'),
                     ),
-                  ],
+                  ),
                   const SizedBox(height: 22),
                   // Kelas: tombol pilihan, cukup satu ketukan
                   const JudulBagian('Kelas padi'),

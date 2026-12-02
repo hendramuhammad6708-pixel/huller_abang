@@ -8,8 +8,10 @@ import '../penggilingan/padi_masuk_controller.dart';
 import '../penggilingan/penggilingan_page.dart';
 import '../penjemuran/penjemuran_page.dart';
 import '../penjemuran/penjemuran_service.dart';
+import 'pengambilan_beras_page.dart';
 
-/// Kerangka tampilan Operator: Padi Masuk dan Penjemuran.
+/// Kerangka tampilan Operator: Padi Masuk, Penjemuran, Penggilingan, dan
+/// Pengambilan Beras.
 /// Dirancang mobile-first dan dipakai [HomeShell] saat role bukan owner.
 class OperatorShell extends StatefulWidget {
   const OperatorShell({super.key});
@@ -29,6 +31,7 @@ class _OperatorShellState extends State<OperatorShell> {
   final _pelanggan = PelangganController();
   final _pengaturan = PengaturanController();
   final _padiMasuk = PadiMasukController();
+  final _penggilingan = PadiMasukController(status: 'siap_giling');
   int _index = 0;
 
   @override
@@ -36,12 +39,19 @@ class _OperatorShellState extends State<OperatorShell> {
     _pelanggan.dispose();
     _pengaturan.dispose();
     _padiMasuk.dispose();
+    _penggilingan.dispose();
     super.dispose();
   }
 
   static const _menu = [
     _Menu('Padi Masuk', Icons.grain_outlined, Icons.grain_rounded),
     _Menu('Penjemuran', Icons.wb_sunny_outlined, Icons.wb_sunny_rounded),
+    _Menu('Penggilingan', Icons.settings_outlined, Icons.settings_rounded),
+    _Menu(
+      'Pengambilan Beras',
+      Icons.rice_bowl_outlined,
+      Icons.rice_bowl_rounded,
+    ),
   ];
 
   Future<void> _keluar() async {
@@ -122,7 +132,16 @@ class _OperatorShellState extends State<OperatorShell> {
                 pelanggan: _pelanggan,
                 pengaturan: _pengaturan,
               ),
-              PenjemuranPage(service: PenjemuranService()),
+              PenjemuranPage(
+                service: PenjemuranService(),
+                onBukaPenggilingan: () => setState(() => _index = 2),
+              ),
+              PenggilinganPage(
+                controller: _penggilingan,
+                pelanggan: _pelanggan,
+                pengaturan: _pengaturan,
+              ),
+              const PengambilanBerasPage(),
             ],
           ),
         ),

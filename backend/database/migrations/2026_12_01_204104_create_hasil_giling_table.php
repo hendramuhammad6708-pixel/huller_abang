@@ -23,6 +23,8 @@ return new class extends Migration
             $table->decimal('hak_operator_kg', 10, 2);
             $table->decimal('upah_owner_kg', 10, 2);
             $table->decimal('bagian_pelanggan_kg', 10, 2);
+            // Rendemen = (beras bersih / berat kering) x 100.
+            $table->decimal('rendemen_persen', 6, 2)->nullable();
 
             $table->foreignId('dibuat_oleh')->nullable()->constrained('users');
             $table->timestamps();

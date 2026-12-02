@@ -4,6 +4,10 @@ import '../../core/app_theme.dart';
 import '../../core/sesi.dart';
 import '../../core/ui.dart';
 import '../../home_shell.dart';
+import '../bagi_hasil/pages/rendemen_per_kelas_page.dart';
+import '../bagi_hasil/pages/rincian_bagi_hasil_page.dart';
+import '../bagi_hasil/pages/saldo_pelanggan_page.dart';
+import '../pelanggan/widgets/format.dart';
 import '../penggilingan/models/padi_masuk.dart';
 import '../widgets/peringatan_card.dart';
 
@@ -69,8 +73,11 @@ class _DashboardPageState extends State<DashboardPage> {
 
   int _angka(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
+  double _desimal(dynamic v) =>
+      v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+
   String _berat(dynamic v) {
-    final n = v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+    final n = _desimal(v);
     return n % 1 == 0 ? n.toInt().toString() : n.toStringAsFixed(2);
   }
 
@@ -97,20 +104,13 @@ class _DashboardPageState extends State<DashboardPage> {
                     BannerGalat(_galat!, onUlangi: _muat)
                   else if (_data != null)
                     _ringkasan(_data!),
-                  const SizedBox(height: 24),
+                  if (_data != null) ...[
+                    const SizedBox(height: 24),
+                    const JudulBagian('Bagi hasil & saldo'),
+                    _kartuBagiHasil(_data!),
+                    const SizedBox(height: 24),
+                  ],
                   const JudulBagian('Segera hadir'),
-                  const _ModulMenyusul(
-                    icon: Icons.savings_outlined,
-                    judul: 'Stok Upah',
-                    pesan: 'Dihitung otomatis dari transaksi giling',
-                  ),
-                  const SizedBox(height: 10),
-                  const _ModulMenyusul(
-                    icon: Icons.account_balance_wallet_outlined,
-                    judul: 'Saldo Titip',
-                    pesan: 'Saldo beras milik pelanggan',
-                  ),
-                  const SizedBox(height: 10),
                   const _ModulMenyusul(
                     icon: Icons.point_of_sale_outlined,
                     judul: 'Penjualan',
@@ -290,6 +290,55 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _kartuBagiHasil(Map<String, dynamic> d) {
+    final stok = d['stok_upah'] is Map ? d['stok_upah'] as Map : const {};
+    final owner = stok['upah_owner_kg'] ?? 0;
+    final operator = stok['hak_operator_kg'] ?? 0;
+    final totalStok = stok['total_kg'] ?? d['stok'] ?? 0;
+    final saldo = d['saldo_titip_kg'] ?? 0;
+    final rendemen = d['rendemen_rata_rata_persen'];
+
+    return Column(
+      children: [
+        _KartuAngka(
+          icon: Icons.savings_outlined,
+          judul: 'Stok upah huller',
+          nilai: formatKg(_desimal(totalStok)),
+          rincian: 'Owner ${formatKg(_desimal(owner))} A� '
+              'Operator ${formatKg(_desimal(operator))}',
+        ),
+        const SizedBox(height: 10),
+        _KartuAngka(
+          icon: Icons.account_balance_wallet_outlined,
+          judul: 'Saldo titip pelanggan',
+          nilai: formatKg(_desimal(saldo)),
+          rincian: 'Total beras milik pelanggan yang masih dititip',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => SaldoPelangganPage()),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _KartuAngka(
+          icon: Icons.percent_rounded,
+          judul: 'Rata-rata rendemen',
+          nilai: rendemen == null ? '-' : '${_berat(rendemen)}%',
+          rincian: 'Dari seluruh transaksi yang sudah digiling',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => RendemenPerKelasPage()),
+          ),
+        ),
+        const Divider(height: 26),
+        _Pintasan(
+          icon: Icons.calculate_outlined,
+          label: 'Kalkulator bagi hasil',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => RincianBagiHasilPage()),
+          ),
+        ),
       ],
     );
   }

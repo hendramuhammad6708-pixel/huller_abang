@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HasilGiling;
 use App\Models\KelasPadi;
 use App\Models\PadiMasuk;
 use App\Models\Pelanggan;
 use App\Models\Pengaturan;
+use App\Models\StokUpahHuller;
 use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +21,13 @@ class DashboardController extends Controller
             ->first();
 
         $padi = $this->ringkasPadiMasuk(now()->toDateString());
+        $stok = StokUpahHuller::query()
+            ->whereIn('kunci', [StokUpahHuller::KUNCI_OWNER, StokUpahHuller::KUNCI_OPERATOR])
+            ->pluck('saldo_kg', 'kunci');
+        $upahOwner = (float) ($stok[StokUpahHuller::KUNCI_OWNER] ?? 0);
+        $hakOperator = (float) ($stok[StokUpahHuller::KUNCI_OPERATOR] ?? 0);
+        $saldoTitip = (float) Pelanggan::sum('saldo_kg');
+        $rendemen = HasilGiling::whereNotNull('rendemen_persen')->avg('rendemen_persen');
 
         return ApiResponse::sukses('Ringkasan dashboard', [
             'total_operator' => (int) $operator->total,
@@ -39,11 +48,18 @@ class DashboardController extends Controller
                 'sedang_dijemur' => $padi['dijemur'],
                 'siap_giling' => $padi['siap_giling'],
             ],
-            // Kunci di bawah dipertahankan untuk kontrak dengan aplikasi:
-            // "transaksi" sama dengan padi_masuk.jumlah_transaksi, dan "stok"
-            // masih nol sampai modul stok dibuat.
+            // Kunci lama dipertahankan untuk kompatibilitas aplikasi:
+            // "transaksi" sama dengan padi_masuk.jumlah_transaksi, "stok"
+            // adalah total upah owner + hak operator.
             'transaksi' => $padi['jumlah'],
-            'stok' => 0,
+            'stok' => $upahOwner + $hakOperator,
+            'stok_upah' => [
+                'upah_owner_kg' => $upahOwner,
+                'hak_operator_kg' => $hakOperator,
+                'total_kg' => $upahOwner + $hakOperator,
+            ],
+            'saldo_titip_kg' => $saldoTitip,
+            'rendemen_rata_rata_persen' => $rendemen === null ? null : round((float) $rendemen, 2),
         ]);
     }
 

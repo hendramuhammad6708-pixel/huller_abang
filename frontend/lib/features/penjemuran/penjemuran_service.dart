@@ -55,17 +55,6 @@ class PenjemuranService {
     );
   }
 
-  /// Tandai padi (berstatus Siap Giling) sudah selesai digiling. Setelah ini
-  /// padi hilang dari daftar penjemuran dan transaksinya tidak bisa dibatalkan.
-  Future<void> selesaiGiling(int id, {DateTime? tanggal}) async {
-    _hasil(
-      await _api.post(
-        '/padi-masuk/$id/selesai-giling',
-        tanggal == null ? null : {'tanggal_selesai_giling': _fmt(tanggal)},
-      ),
-    );
-  }
-
   /// Kembalikan `data` bila sukses; bila gagal lempar pesan terperinci
   /// (galat validasi per field lebih informatif daripada "Data tidak valid").
   dynamic _hasil(ApiJawaban jwb) {

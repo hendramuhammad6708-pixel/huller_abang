@@ -11,11 +11,25 @@ import 'penjemuran_service.dart';
 // Memakai pemformat bersama (sama dengan halaman lain): "25 Nov 2026",
 // "1.250,5 kg", dan koma desimal pada persen.
 String _tgl(DateTime? d) => d == null ? '-' : formatTanggal(d);
+String _tglAngka(DateTime? d) => d == null
+    ? '-'
+    : '${d.day.toString().padLeft(2, '0')}/'
+          '${d.month.toString().padLeft(2, '0')}/${d.year}';
 String _kg(num? n) => n == null ? '-' : formatKg(n.toDouble());
 
 class PenjemuranPage extends StatefulWidget {
   final PenjemuranService? service;
-  const PenjemuranPage({super.key, this.service});
+
+  /// Pindah ke halaman penggilingan agar operator mengisi hasil giling
+  /// (beras bersih) sebelum transaksi ditutup. Tanpa callback, pengguna
+  /// diminta membuka tab Penggilingan secara manual.
+  final VoidCallback? onBukaPenggilingan;
+
+  const PenjemuranPage({
+    super.key,
+    this.service,
+    this.onBukaPenggilingan,
+  });
 
   @override
   State<PenjemuranPage> createState() => _PenjemuranPageState();
@@ -117,38 +131,13 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
     }
   }
 
-  Future<void> _selesaiGiling(Penjemuran p) async {
-    final ya = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        key: const Key('dialog-selesai-giling'),
-        title: const Text('Padi sudah selesai digiling?'),
-        content: Text(
-          '${p.pelanggan} · ${_kg(p.beratBasah)} basah. Setelah ini padi hilang '
-          'dari daftar penjemuran dan transaksinya tidak bisa dibatalkan lagi.',
-          style: const TextStyle(color: AppColors.textMuted, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Belum'),
-          ),
-          FilledButton(
-            key: const Key('btn-ya-selesai-giling'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Ya, selesai'),
-          ),
-        ],
-      ),
-    );
-    if (ya != true) return;
-    try {
-      await _service.selesaiGiling(p.id);
-      _snack('Penggilingan selesai. Tercatat di riwayat padi masuk');
-      _muat();
-    } catch (e) {
-      _snack(e.toString().replaceFirst('Exception: ', ''), galat: true);
+  void _selesaiGiling(Penjemuran p) {
+    final buka = widget.onBukaPenggilingan;
+    if (buka == null) {
+      _snack('Buka tab Penggilingan untuk mengisi hasil giling');
+      return;
     }
+    buka();
   }
 
   @override
@@ -393,7 +382,8 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
                   Expanded(
                     child: Text(
                       'Belum bisa diselesaikan: minimal $minHariJemur hari '
-                      'jemur. Paling cepat ${_tgl(p.tanggalPalingCepatSelesai)}.',
+                      'jemur. Paling cepat ${_tgl(p.tanggalPalingCepatSelesai)} '
+                      '(${_tglAngka(p.tanggalPalingCepatSelesai)}).',
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
@@ -404,7 +394,9 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
                 ],
               ),
             ],
-            // Langkah terakhir alur: dari Siap Giling ke Selesai Giling
+            // Langkah terakhir alur: isi hasil giling di tab Penggilingan.
+            // Jangan menutup transaksi langsung karena saldo & stok upah
+            // hanya tercatat saat hasil giling disimpan.
             if (p.status == StatusPenjemuran.siapGiling) ...[
               const SizedBox(height: 12),
               Align(
@@ -412,8 +404,8 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
                 child: FilledButton.icon(
                   key: Key('btn-selesai-giling-${p.id}'),
                   onPressed: () => _selesaiGiling(p),
-                  icon: const Icon(Icons.task_alt_rounded, size: 20),
-                  label: const Text('Selesai digiling'),
+                  icon: const Icon(Icons.scale_rounded, size: 20),
+                  label: const Text('Input hasil giling'),
                 ),
               ),
             ],

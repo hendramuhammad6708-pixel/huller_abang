@@ -58,6 +58,12 @@ class PadiMasukService
             'berat_kering_kg' => $padi->berat_kering_kg,
             'persen_susut' => $padi->persen_susut,
             'tanggal_selesai_giling' => $padi->tanggal_selesai_giling?->toDateString(),
+            'berat_bersih_kg' => $giling?->berat_beras_bersih_kg,
+            'rendemen_persen' => $giling?->rendemen_persen,
+            'bagian_pelanggan_kg' => $giling?->bagian_pelanggan_kg,
+            'upah_kotor_kg' => $giling?->upah_kotor_kg,
+            'hak_operator_kg' => $giling?->hak_operator_kg,
+            'upah_owner_kg' => $giling?->upah_owner_kg,
             'void_reason' => $padi->void_reason,
             'void_by' => $padi->void_by,
             'penjemuran' => $jemur ? [
@@ -69,6 +75,13 @@ class PadiMasukService
             'hasil_giling' => $giling ? [
                 'tanggal_giling' => $giling->tanggal_giling?->toDateString(),
                 'berat_beras_bersih_kg' => $giling->berat_beras_bersih_kg,
+                'persen_upah' => $giling->persen_upah,
+                'persen_hak_operator' => $giling->persen_hak_operator,
+                'upah_kotor_kg' => $giling->upah_kotor_kg,
+                'hak_operator_kg' => $giling->hak_operator_kg,
+                'upah_owner_kg' => $giling->upah_owner_kg,
+                'bagian_pelanggan_kg' => $giling->bagian_pelanggan_kg,
+                'rendemen_persen' => $giling->rendemen_persen,
                 'operator' => $giling->operator?->only(['id', 'nama', 'username']),
                 'catatan' => $giling->catatan,
             ] : null,
@@ -86,9 +99,12 @@ class PadiMasukService
         return [
             'id' => $padi->id,
             'nomor_transaksi' => $padi->nomor_transaksi,
+            'pelanggan_id' => $padi->pelanggan_id,
             'pelanggan' => $padi->pelanggan?->nama ?? '-',
+            'kelas_padi_id' => $padi->kelas_padi_id,
             'kelas' => $padi->kelasPadi?->nama_kelas ?? '-',
             'tanggal_masuk' => $padi->tanggal?->toDateString(),
+            'catatan' => $padi->catatan,
             'berat_basah' => $padi->berat_basah_kg,
             'tanggal_mulai' => $jemur?->tanggal_mulai?->toDateString(),
             'tanggal_selesai' => $jemur?->tanggal_selesai?->toDateString(),
@@ -214,9 +230,15 @@ class PadiMasukService
                 throw new DomainException('Hanya padi berstatus Siap Giling yang dapat diselesaikan.');
             }
 
+            // Jangan pernah menutup transaksi tanpa hasil giling: saldo pelanggan,
+            // stok upah, dan rendemen hanya tercatat lewat simpanHasilGiling().
+            if (! $padi->hasilGiling()->exists()) {
+                throw new DomainException('Input hasil giling terlebih dahulu agar saldo pelanggan dan stok upah tercatat.');
+            }
+
             $padi->update([
                 'status_transaksi' => PadiMasuk::STATUS_SELESAI_GILING,
-                'tanggal_selesai_giling' => $tanggal ?? now()->toDateString(),
+                'tanggal_selesai_giling' => $tanggal ?? $padi->tanggal_selesai_giling?->toDateString() ?? now()->toDateString(),
             ]);
 
             $this->catat($padi, $user, 'selesai_giling');
