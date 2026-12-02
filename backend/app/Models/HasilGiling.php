@@ -34,6 +34,7 @@ class HasilGiling extends Model
 
     public function operator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'operator_id');
+        // Operator yang dihapus tetap tampil pada riwayat hasil giling.
+        return $this->belongsTo(User::class, 'operator_id')->withTrashed();
     }
 }

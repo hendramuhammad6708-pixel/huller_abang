@@ -9,6 +9,12 @@ import 'package:huller_abang/core/app_theme.dart';
 import 'package:huller_abang/features/penjemuran/penjemuran_model.dart';
 import 'package:huller_abang/features/penjemuran/penjemuran_page.dart';
 import 'package:huller_abang/features/penjemuran/penjemuran_service.dart';
+import 'package:huller_abang/features/pengaturan/pengaturan_controller.dart';
+
+class _PengaturanUji extends PengaturanController {
+  @override
+  Future<void> muat({bool paksa = false}) async {}
+}
 
 Map<String, dynamic> _baris(
   int id, {
@@ -55,7 +61,7 @@ Future<void> _render(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: PenjemuranPage(service: service),
+      home: PenjemuranPage(service: service, pengaturan: _PengaturanUji()),
     ),
   );
   await tester.pumpAndSettle();
@@ -163,7 +169,7 @@ void main() {
     });
 
     testWidgets(
-      'siap giling: tombol "Selesai digiling" memanggil server setelah konfirmasi',
+      'siap giling: tombol membuka form hasil giling tanpa POST',
       (tester) async {
         final diminta = <http.Request>[];
         await _render(tester, [
@@ -172,31 +178,12 @@ void main() {
 
         await tester.tap(find.byKey(const Key('btn-selesai-giling-3')));
         await tester.pumpAndSettle();
-        // Konfirmasi dulu; belum ada permintaan POST
-        expect(find.byKey(const Key('dialog-selesai-giling')), findsOneWidget);
+
+        expect(find.text('Input Hasil Giling'), findsOneWidget);
+        expect(find.byKey(const Key('field-beras-bersih')), findsOneWidget);
         expect(diminta.where((r) => r.method == 'POST'), isEmpty);
-
-        await tester.tap(find.byKey(const Key('btn-ya-selesai-giling')));
-        await tester.pumpAndSettle();
-
-        final post = diminta.singleWhere((r) => r.method == 'POST');
-        expect(post.url.path, endsWith('/padi-masuk/3/selesai-giling'));
       },
     );
-
-    testWidgets('batal di dialog tidak memanggil server', (tester) async {
-      final diminta = <http.Request>[];
-      await _render(tester, [
-        _baris(3, status: 'siap_giling'),
-      ], diminta: diminta);
-
-      await tester.tap(find.byKey(const Key('btn-selesai-giling-3')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Belum'));
-      await tester.pumpAndSettle();
-
-      expect(diminta.where((r) => r.method == 'POST'), isEmpty);
-    });
 
     testWidgets('tombol selesai digiling hanya untuk status siap giling', (
       tester,

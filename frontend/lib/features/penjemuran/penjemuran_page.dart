@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../core/ui.dart';
 import '../pelanggan/widgets/format.dart';
-import '../penggilingan/models/padi_masuk.dart' show formatTanggal;
+import '../pengaturan/pengaturan_controller.dart';
+import '../penggilingan/models/padi_masuk.dart' show PadiMasuk, formatTanggal;
+import '../penggilingan/padi_masuk_controller.dart';
+import '../penggilingan/pages/form_hasil_giling_page.dart';
 import '../widgets/status_badge.dart';
 import 'penjemuran_model.dart';
 import 'penjemuran_service.dart';
@@ -15,7 +18,17 @@ String _kg(num? n) => n == null ? '-' : formatKg(n.toDouble());
 
 class PenjemuranPage extends StatefulWidget {
   final PenjemuranService? service;
-  const PenjemuranPage({super.key, this.service});
+
+  /// Controller bersama dari shell; bila null halaman membuat sendiri.
+  final PadiMasukController? padiController;
+  final PengaturanController? pengaturan;
+
+  const PenjemuranPage({
+    super.key,
+    this.service,
+    this.padiController,
+    this.pengaturan,
+  });
 
   @override
   State<PenjemuranPage> createState() => _PenjemuranPageState();
@@ -23,16 +36,31 @@ class PenjemuranPage extends StatefulWidget {
 
 class _PenjemuranPageState extends State<PenjemuranPage> {
   late final PenjemuranService _service = widget.service ?? PenjemuranService();
+  PadiMasukController? _padiLokal;
+  PengaturanController? _pengaturanLokal;
   List<Penjemuran> _data = [];
   StatusPenjemuran? _filter;
   DateTimeRange? _rentang;
   bool _loading = true;
   String? _error;
 
+  PadiMasukController get _padiController =>
+      widget.padiController ?? (_padiLokal ??= PadiMasukController());
+
+  PengaturanController get _pengaturanController =>
+      widget.pengaturan ?? (_pengaturanLokal ??= PengaturanController());
+
   @override
   void initState() {
     super.initState();
     _muat();
+  }
+
+  @override
+  void dispose() {
+    _padiLokal?.dispose();
+    _pengaturanLokal?.dispose();
+    super.dispose();
   }
 
   Future<void> _muat() async {
@@ -117,37 +145,38 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
     }
   }
 
-  Future<void> _selesaiGiling(Penjemuran p) async {
-    final ya = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        key: const Key('dialog-selesai-giling'),
-        title: const Text('Padi sudah selesai digiling?'),
-        content: Text(
-          '${p.pelanggan} · ${_kg(p.beratBasah)} basah. Setelah ini padi hilang '
-          'dari daftar penjemuran dan transaksinya tidak bisa dibatalkan lagi.',
-          style: const TextStyle(color: AppColors.textMuted, height: 1.4),
+  /// Selesaikan giling lewat form hasil giling: stok dan saldo pelanggan baru
+  /// termutasi setelah berat beras bersih dicatat.
+  Future<void> _inputHasilGiling(Penjemuran p) async {
+    final padi = PadiMasuk(
+      id: p.id,
+      nomorTransaksi: p.nomorTransaksi,
+      tanggal: p.tanggalMasuk,
+      pelangganId: p.pelangganId,
+      pelangganNama: p.pelanggan,
+      kelasId: p.kelasId,
+      kelasNama: p.kelas,
+      beratKg: p.beratBasah,
+      beratKeringKg: p.beratKering,
+      persenSusut: p.persenSusut,
+      status: nilaiApi(p.status),
+      statusLabel: labelStatus(p.status),
+    );
+
+    final pesan = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormHasilGilingPage(
+          padi: padi,
+          controller: _padiController,
+          pengaturan: _pengaturanController,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Belum'),
-          ),
-          FilledButton(
-            key: const Key('btn-ya-selesai-giling'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Ya, selesai'),
-          ),
-        ],
       ),
     );
-    if (ya != true) return;
-    try {
-      await _service.selesaiGiling(p.id);
-      _snack('Penggilingan selesai. Tercatat di riwayat padi masuk');
-      _muat();
-    } catch (e) {
-      _snack(e.toString().replaceFirst('Exception: ', ''), galat: true);
+
+    if (pesan != null && mounted) {
+      _snack(pesan);
+      await _muat();
     }
   }
 
@@ -411,9 +440,10 @@ class _PenjemuranPageState extends State<PenjemuranPage> {
                 alignment: Alignment.centerRight,
                 child: FilledButton.icon(
                   key: Key('btn-selesai-giling-${p.id}'),
-                  onPressed: () => _selesaiGiling(p),
-                  icon: const Icon(Icons.task_alt_rounded, size: 20),
-                  label: const Text('Selesai digiling'),
+                  onPressed: () => _inputHasilGiling(p),
+                  icon: const Icon(Icons.precision_manufacturing_rounded,
+                      size: 20),
+                  label: const Text('Input Hasil Giling'),
                 ),
               ),
             ],

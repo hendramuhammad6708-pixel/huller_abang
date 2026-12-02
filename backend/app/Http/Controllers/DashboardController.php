@@ -6,6 +6,7 @@ use App\Models\KelasPadi;
 use App\Models\PadiMasuk;
 use App\Models\Pelanggan;
 use App\Models\Pengaturan;
+use App\Models\StokUpahHuller;
 use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -41,9 +42,12 @@ class DashboardController extends Controller
             ],
             // Kunci di bawah dipertahankan untuk kontrak dengan aplikasi:
             // "transaksi" sama dengan padi_masuk.jumlah_transaksi, dan "stok"
-            // masih nol sampai modul stok dibuat.
+            // adalah total saldo upah owner + hak operator (kg).
             'transaksi' => $padi['jumlah'],
-            'stok' => 0,
+            'stok' => round((float) StokUpahHuller::whereIn('kunci', [
+                StokUpahHuller::KUNCI_OWNER,
+                StokUpahHuller::KUNCI_OPERATOR,
+            ])->sum('saldo_kg'), 2),
         ]);
     }
 

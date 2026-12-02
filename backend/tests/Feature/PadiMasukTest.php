@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\HasilGiling;
 use App\Models\KelasPadi;
 use App\Models\PadiMasuk;
 use App\Models\Pelanggan;
@@ -231,13 +232,30 @@ class PadiMasukTest extends TestCase
         $this->postJson("/api/padi-masuk/{$padi->id}/void", ['alasan' => 'Salah input'])->assertStatus(409);
     }
 
-    public function test_selesai_giling_hanya_dari_siap_giling(): void
+    public function test_selesai_giling_hanya_dari_siap_giling_dan_wajib_hasil(): void
     {
         $padi = $this->buat();
 
         $this->postJson("/api/padi-masuk/{$padi->id}/selesai-giling")->assertStatus(409);
 
         $padi->update(['status_transaksi' => PadiMasuk::STATUS_SIAP_GILING]);
+
+        // Status sudah tepat, tetapi hasil giling belum tercatat.
+        $this->postJson("/api/padi-masuk/{$padi->id}/selesai-giling")->assertStatus(409);
+
+        HasilGiling::create([
+            'padi_masuk_id' => $padi->id,
+            'tanggal_giling' => now()->toDateString(),
+            'berat_beras_bersih_kg' => 200,
+            'operator_id' => $this->operator->id,
+            'persen_upah' => 5,
+            'persen_hak_operator' => 5,
+            'upah_kotor_kg' => 10,
+            'hak_operator_kg' => 0.5,
+            'upah_owner_kg' => 9.5,
+            'bagian_pelanggan_kg' => 190,
+            'rendemen_persen' => 50,
+        ]);
 
         $this->postJson("/api/padi-masuk/{$padi->id}/selesai-giling")
             ->assertOk()

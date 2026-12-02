@@ -165,7 +165,32 @@ class PelangganController extends Controller
     // DELETE /api/pelanggan/{id}  (hapus aman)
     public function destroy(string $id)
     {
-        Pelanggan::findOrFail($id)->delete();
+        $pelanggan = Pelanggan::findOrFail($id);
+
+        $saldo = (float) $pelanggan->saldo_kg;
+        if (abs($saldo) > 0.00001) {
+            return ApiResponse::gagal(
+                'Pelanggan masih memiliki saldo '.number_format($saldo, 2, ',', '.').' kg. Selesaikan saldo terlebih dahulu.',
+                409
+            );
+        }
+
+        $punyaTransaksiAktif = PadiMasuk::where('pelanggan_id', $pelanggan->id)
+            ->whereIn('status_transaksi', [
+                PadiMasuk::STATUS_MASUK,
+                PadiMasuk::STATUS_DIJEMUR,
+                PadiMasuk::STATUS_SIAP_GILING,
+            ])
+            ->exists();
+
+        if ($punyaTransaksiAktif) {
+            return ApiResponse::gagal(
+                'Pelanggan masih memiliki transaksi padi yang aktif. Selesaikan transaksi terlebih dahulu.',
+                409
+            );
+        }
+
+        $pelanggan->delete();
 
         return ApiResponse::sukses('Pelanggan berhasil dihapus', null);
     }

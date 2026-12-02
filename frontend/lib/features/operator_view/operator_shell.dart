@@ -122,7 +122,11 @@ class _OperatorShellState extends State<OperatorShell> {
                 pelanggan: _pelanggan,
                 pengaturan: _pengaturan,
               ),
-              PenjemuranPage(service: PenjemuranService()),
+              PenjemuranPage(
+                service: PenjemuranService(),
+                padiController: _padiMasuk,
+                pengaturan: _pengaturan,
+              ),
             ],
           ),
         ),

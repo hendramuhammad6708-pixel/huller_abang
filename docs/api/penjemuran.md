@@ -10,7 +10,8 @@ Urutan yang salah dijawab `409`.
 
 ## Bentuk satu baris
 ```json
-{ "id": 12, "nomor_transaksi": "PM-20261026-0012", "pelanggan": "Pak Budi", "kelas": "Premium",
+{ "id": 12, "nomor_transaksi": "PM-20261026-0012",
+  "pelanggan_id": 1, "pelanggan": "Pak Budi", "kelas_padi_id": 2, "kelas": "Premium",
   "tanggal_masuk": "2026-10-26", "berat_basah": 200,
   "tanggal_mulai": "2026-10-27", "tanggal_selesai": null, "berat_kering": null,
   "persen_susut": null, "durasi_hari": 5, "terlalu_lama": true,

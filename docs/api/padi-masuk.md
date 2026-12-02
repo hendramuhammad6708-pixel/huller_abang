@@ -59,12 +59,27 @@ Kirim seluruh field seperti POST. Hanya selama status `masuk`, selain itu `409`.
 Body `{ "alasan": "Salah input berat" }` (wajib, 3–255 karakter). Data tidak dihapus, hanya ditandai `void` beserta `void_reason` dan `void_by`.
 `409` bila sudah `void` atau sudah `selesai_giling`. Tidak ada `DELETE`.
 
+## POST /api/padi-masuk/{id}/hasil-giling — catat hasil giling
+Menyimpan hasil giling sekaligus memutasi saldo pelanggan dan stok upah huller. Status berubah menjadi `selesai_giling`.
+```json
+{ "tanggal": "2026-10-30", "berat_beras_bersih_kg": 170, "operator_id": 3, "catatan": "Giling pagi" }
+```
+| Field | Aturan |
+|---|---|
+| `tanggal` | wajib, `YYYY-MM-DD`, tidak boleh di masa depan; minimal tanggal selesai penjemuran (atau tanggal padi masuk bila belum ada) |
+| `berat_beras_bersih_kg` | wajib, angka > 0, maksimal 2 desimal, dan tidak boleh melebihi berat kering |
+| `operator_id` | opsional; bila dikirim harus operator aktif (bukan owner). Bila kosong dipakai akun yang sedang login |
+| `catatan` | opsional, maksimal 255 karakter |
+
+Respons `201` berisi transaksi beserta `hasil_giling` dan perhitungan bagi hasil. `409` bila status bukan `siap_giling` atau hasil giling sudah ada. `422` bila isian tidak valid.
+
 ## POST /api/padi-masuk/{id}/selesai-giling
+Endpoint lama untuk menandai selesai giling. Hanya dari status `siap_giling` **dan hasil giling sudah tercatat**; selain itu `409`.
 Body opsional `{ "tanggal_selesai_giling": "2026-10-30" }` (default hari ini; tidak boleh sebelum tanggal padi masuk atau di masa depan).
-Hanya dari status `siap_giling`, selain itu `409`.
+Disarankan memakai `POST /api/padi-masuk/{id}/hasil-giling` karena endpoint itu yang mencatat berat beras dan mutasi saldo/stok.
 
 ## GET /api/padi-masuk/{id}/log
-Jejak audit, terbaru dulu, berpaginasi (`page`, `limit`). Aksi: `dibuat`, `diubah`, `void`, `mulai_jemur`, `selesai_jemur`, `ubah_jemur`, `selesai_giling`.
+Jejak audit, terbaru dulu, berpaginasi (`page`, `limit`). Aksi: `dibuat`, `diubah`, `void`, `mulai_jemur`, `selesai_jemur`, `ubah_jemur`, `hasil_giling`, `selesai_giling`.
 ```json
 { "data": { "items": [ { "id": 5, "aksi": "void", "keterangan": "Salah input",
                          "user": { "id": 3, "nama": "Operator Satu" }, "created_at": "…" } ],

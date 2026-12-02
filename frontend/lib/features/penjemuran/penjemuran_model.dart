@@ -33,7 +33,10 @@ String nilaiApi(StatusPenjemuran s) => switch (s) {
 
 class Penjemuran {
   final int id;
+  final String nomorTransaksi;
+  final int pelangganId;
   final String pelanggan;
+  final int kelasId;
   final String kelas;
   final DateTime tanggalMasuk;
   final double beratBasah;
@@ -52,7 +55,10 @@ class Penjemuran {
 
   Penjemuran({
     required this.id,
+    this.nomorTransaksi = '',
+    this.pelangganId = 0,
     required this.pelanggan,
+    this.kelasId = 0,
     required this.kelas,
     required this.tanggalMasuk,
     required this.beratBasah,
@@ -107,7 +113,10 @@ class Penjemuran {
 
     return Penjemuran(
       id: parseId(j['id']),
+      nomorTransaksi: (j['nomor_transaksi'] ?? '').toString(),
+      pelangganId: parseId(j['pelanggan_id']),
       pelanggan: (j['pelanggan'] ?? '-').toString(),
+      kelasId: parseId(j['kelas_padi_id']),
       kelas: (j['kelas'] ?? '-').toString(),
       tanggalMasuk: tanggalMasuk,
       beratBasah: num_(j['berat_basah']) ?? 0,

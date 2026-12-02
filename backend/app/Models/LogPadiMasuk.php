@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace App\Models;
 
@@ -15,6 +15,7 @@ class LogPadiMasuk extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // Nama pengguna pada jejak audit tetap ada meskipun akun dihapus.
+        return $this->belongsTo(User::class)->withTrashed();
     }
 }

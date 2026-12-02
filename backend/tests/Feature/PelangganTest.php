@@ -256,6 +256,31 @@ class PelangganTest extends TestCase
         $this->deleteJson('/api/pelanggan/'.$p->id)->assertStatus(404);
     }
 
+    public function test_hapus_pelanggan_dengan_transaksi_aktif_ditolak(): void
+    {
+        $p = Pelanggan::create($this->data());
+        $kelas = KelasPadi::create(['nama_kelas' => 'Premium']);
+        $this->padi($p, $kelas);
+
+        $this->deleteJson('/api/pelanggan/'.$p->id)
+            ->assertStatus(409)
+            ->assertJsonPath('success', false);
+
+        $this->assertNotSoftDeleted('pelanggan', ['id' => $p->id]);
+    }
+
+    public function test_hapus_pelanggan_bersaldo_ditolak(): void
+    {
+        $p = Pelanggan::create($this->data());
+        $p->update(['saldo_kg' => 12.5]);
+
+        $this->deleteJson('/api/pelanggan/'.$p->id)
+            ->assertStatus(409)
+            ->assertJsonPath('success', false);
+
+        $this->assertNotSoftDeleted('pelanggan', ['id' => $p->id]);
+    }
+
     public function test_id_tidak_ada_404(): void
     {
         $this->getJson('/api/pelanggan/99999999')

@@ -113,6 +113,8 @@ Respons `200`: `data` berisi `id`. Respons `404` jika tidak ada, `422` jika tida
 Data tidak benar-benar dihapus dari database (hanya ditandai terhapus), sehingga riwayat padi masuk tetap utuh.
 Respons `200`: `data` bernilai `null`. Respons `404` jika tidak ada atau sudah dihapus.
 
+Respons `409` bila pelanggan masih punya saldo kg (tidak nol) atau masih punya transaksi aktif berstatus `masuk`, `dijemur`, atau `siap_giling`. Selesaikan saldo/transaksi terlebih dahulu.
+
 ## Ringkasan kode status
 
 | Kode | Arti |
@@ -122,4 +124,5 @@ Respons `200`: `data` bernilai `null`. Respons `404` jika tidak ada atau sudah d
 | 401 | Token tidak diberikan / sesi berakhir |
 | 403 | Role bukan owner |
 | 404 | Data tidak ditemukan |
+| 409 | Pelanggan masih punya saldo atau transaksi aktif |
 | 422 | Isian tidak valid |

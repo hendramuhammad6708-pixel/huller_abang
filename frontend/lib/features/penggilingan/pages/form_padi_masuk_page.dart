@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/app_theme.dart';
-import '../../../core/sesi.dart';
 import '../../../core/ui.dart';
 import '../../pelanggan/models/pelanggan.dart';
 import '../../pelanggan/pelanggan_controller.dart';
@@ -211,22 +210,64 @@ class _FormPadiMasukPageState extends State<FormPadiMasukPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Catat Padi Masuk')),
-      bottomNavigationBar: BilahAksiBawah(children: [
-        TombolUtama(
-          key: const Key('btn-simpan'),
-          label: 'Simpan',
-          icon: Icons.check_rounded,
-          memuat: _sedangSimpan,
-          onPressed: () => _simpan(lagi: false),
-        ),
-        OutlinedButton.icon(
-          key: const Key('btn-simpan-lagi'),
-          onPressed: _sedangSimpan ? null : () => _simpan(lagi: true),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          icon: const Icon(Icons.playlist_add_rounded),
-          label: const Text('Simpan & Catat Lagi'),
-        ),
-      ]),
+      // Dua tombol sebaris dengan ukuran SAMA (bukan bertumpuk, dan bukan satu
+      // jauh lebih besar dari yang lain). Perbedaannya hanya isi vs garis tepi.
+      // Tanpa ikon dan teks dibungkus FittedBox: "Simpan & Catat Lagi" tidak
+      // muat di setengah lebar layar HP bila ada ikon, dan tidak boleh dipotong
+      // atau dipendekkan jadi "& Lagi" yang membingungkan.
+      bottomNavigationBar: BilahAksiBawah(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('btn-simpan-lagi'),
+                  onPressed: _sedangSimpan ? null : () => _simpan(lagi: true),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Simpan & Catat Lagi', maxLines: 1),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  key: const Key('btn-simpan'),
+                  onPressed: _sedangSimpan ? null : () => _simpan(lagi: false),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _sedangSimpan
+                        ? const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Text('Menyimpan…', maxLines: 1),
+                            ],
+                          )
+                        : const Text('Simpan', maxLines: 1),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -281,19 +322,18 @@ class _FormPadiMasukPageState extends State<FormPadiMasukPage> {
                       ),
                     ),
                   ),
-                  if (Sesi.instance.owner) ...[
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        key: const Key('btn-tambah-pelanggan-baru'),
-                        onPressed:
-                            _sedangSimpan ? null : _tambahPelangganBaru,
-                        icon: const Icon(Icons.add_rounded, size: 20),
-                        label: const Text('Tambah Pelanggan Baru'),
-                      ),
+                  // Owner dan operator boleh menambah pelanggan baru dari sini
+                  // (operator hanya tipe petani/pengepul, lihat dialognya)
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      key: const Key('btn-tambah-pelanggan-baru'),
+                      onPressed: _sedangSimpan ? null : _tambahPelangganBaru,
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: const Text('Tambah Pelanggan Baru'),
                     ),
-                  ],
+                  ),
                   const SizedBox(height: 22),
                   // Kelas: tombol pilihan, cukup satu ketukan
                   const JudulBagian('Kelas padi'),

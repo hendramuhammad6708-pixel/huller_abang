@@ -86,7 +86,9 @@ class PadiMasukService
         return [
             'id' => $padi->id,
             'nomor_transaksi' => $padi->nomor_transaksi,
+            'pelanggan_id' => $padi->pelanggan_id,
             'pelanggan' => $padi->pelanggan?->nama ?? '-',
+            'kelas_padi_id' => $padi->kelas_padi_id,
             'kelas' => $padi->kelasPadi?->nama_kelas ?? '-',
             'tanggal_masuk' => $padi->tanggal?->toDateString(),
             'berat_basah' => $padi->berat_basah_kg,
@@ -214,6 +216,10 @@ class PadiMasukService
                 throw new DomainException('Hanya padi berstatus Siap Giling yang dapat diselesaikan.');
             }
 
+            if (! $padi->hasilGiling()->exists()) {
+                throw new DomainException('Hasil giling belum tercatat. Simpan hasil giling terlebih dahulu.');
+            }
+
             $padi->update([
                 'status_transaksi' => PadiMasuk::STATUS_SELESAI_GILING,
                 'tanggal_selesai_giling' => $tanggal ?? now()->toDateString(),
@@ -247,9 +253,29 @@ class PadiMasukService
                 ]);
             }
 
+            $beras = $this->bulat((float) $data['berat_beras_bersih_kg']);
+            $beratKering = (float) ($padi->berat_kering_kg ?? 0);
+
+            if ($beratKering <= 0) {
+                throw ValidationException::withMessages([
+                    'berat_beras_bersih_kg' => 'Berat kering padi belum tercatat. Selesaikan penjemuran terlebih dahulu.',
+                ]);
+            }
+            if ($beras > $beratKering) {
+                throw ValidationException::withMessages([
+                    'berat_beras_bersih_kg' => 'Berat beras bersih tidak boleh melebihi berat kering ('.number_format($beratKering, 2, ',', '.').' kg).',
+                ]);
+            }
+
+            $tanggalSelesaiJemur = $padi->penjemuran?->tanggal_selesai?->toDateString();
+            if ($tanggalSelesaiJemur && $data['tanggal'] < $tanggalSelesaiJemur) {
+                throw ValidationException::withMessages([
+                    'tanggal' => 'Tanggal giling tidak boleh sebelum tanggal selesai penjemuran.',
+                ]);
+            }
+
             $persenUpah = $this->ambilPersen('persen_upah');
             $persenHakOperator = $this->ambilPersen('persen_hak_operator');
-            $beras = $this->bulat((float) $data['berat_beras_bersih_kg']);
 
             $upahKotor = $this->bulat($beras * $persenUpah / 100);
             $hakOperator = $this->bulat($upahKotor * $persenHakOperator / 100);
@@ -507,7 +533,9 @@ class PadiMasukService
 
     private function mutasiSaldoPelanggan(PadiMasuk $padi, float $jumlah, ?User $user, string $jenis): void
     {
-        $pelanggan = Pelanggan::whereKey($padi->pelanggan_id)->lockForUpdate()->firstOrFail();
+        // Pelanggan yang sudah dihapus (soft delete) tetap boleh menerima mutasi
+        // hasil giling agar transaksi lama tidak gagal di tengah jalan.
+        $pelanggan = Pelanggan::withTrashed()->whereKey($padi->pelanggan_id)->lockForUpdate()->firstOrFail();
         $sebelum = $this->bulat((float) $pelanggan->saldo_kg);
         $sesudah = $this->bulat($sebelum + $jumlah);
 

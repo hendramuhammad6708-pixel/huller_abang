@@ -93,7 +93,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('minimal 2 hari'), findsOneWidget);
-      expect(find.textContaining('28/10/2026'), findsOneWidget);
+      expect(find.textContaining('28 Okt 2026'), findsOneWidget);
     });
 
     testWidgets('sudah cukup lama: tombol aktif tanpa peringatan', (

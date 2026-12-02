@@ -124,9 +124,9 @@ class _HomeShellState extends State<HomeShell> {
       pengaturan: _pengaturan,
     );
     final penjemuran = PenjemuranPage(
-      service: PenjemuranService(
-        tokenGetter: () async => Sesi.instance.token,
-      ),
+      service: PenjemuranService(),
+      padiController: _padiMasuk,
+      pengaturan: _pengaturan,
     );
 
     // Daftar menu dan halaman mengikuti role (urutan harus sama)

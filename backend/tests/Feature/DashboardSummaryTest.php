@@ -6,6 +6,7 @@ use App\Models\KelasPadi;
 use App\Models\PadiMasuk;
 use App\Models\Pelanggan;
 use App\Models\Pengaturan;
+use App\Models\StokUpahHuller;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -127,5 +128,17 @@ class DashboardSummaryTest extends TestCase
             ->assertJsonPath('data.penjemuran.siap_giling', 0)
             ->assertJsonPath('data.transaksi', 0)
             ->assertJsonPath('data.stok', 0);
+    }
+
+    public function test_stok_menjumlahkan_saldo_upah_owner_dan_hak_operator(): void
+    {
+        Sanctum::actingAs($this->buatUser('owner'));
+
+        StokUpahHuller::where('kunci', StokUpahHuller::KUNCI_OWNER)->update(['saldo_kg' => 30.25]);
+        StokUpahHuller::where('kunci', StokUpahHuller::KUNCI_OPERATOR)->update(['saldo_kg' => 1.5]);
+
+        $this->getJson('/api/dashboard/summary')
+            ->assertOk()
+            ->assertJsonPath('data.stok', 31.75);
     }
 }
