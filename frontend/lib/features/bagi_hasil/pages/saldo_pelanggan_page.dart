@@ -107,6 +107,7 @@ class _SaldoPelangganPageState extends State<SaldoPelangganPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text('Saldo Pelanggan')),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

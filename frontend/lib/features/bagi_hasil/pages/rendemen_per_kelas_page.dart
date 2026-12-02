@@ -65,6 +65,7 @@ class _RendemenPerKelasPageState extends State<RendemenPerKelasPage> {
     final data = _data;
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text('Rendemen per Kelas')),
       body: SafeArea(
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -92,10 +93,10 @@ class _RendemenPerKelasPageState extends State<RendemenPerKelasPage> {
                       Expanded(
                         child: _RingkasanRendemenCard(
                           icon: Icons.grain_outlined,
-                          judul: 'Total Padi Digiling',
+                          judul: 'Total Berat Kering',
                           nilai: data == null
                               ? '—'
-                              : formatKg(data.totalPadiKg),
+                              : formatKg(data.totalBeratKeringKg),
                           satuan: '',
                         ),
                       ),
@@ -246,7 +247,7 @@ class _RendemenPerKelasPageState extends State<RendemenPerKelasPage> {
           const SizedBox(height: 8),
           const Text(
             'Rendemen dihitung berdasarkan perbandingan hasil beras bersih '
-            'dengan berat padi yang digiling pada setiap kelas.',
+            'dengan berat kering padi pada setiap kelas.',
             style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.5),
           ),
         ],
@@ -327,7 +328,7 @@ class _RendemenPerKelasPageState extends State<RendemenPerKelasPage> {
               children: [
                 const Text(
                   'Rumus rendemen: (berat beras bersih ÷ '
-                  'berat padi yang digiling) × 100%. '
+                  'berat kering padi) × 100%. '
                   'Perhitungan menggunakan data hasil '
                   'penggilingan, bukan perkiraan.',
                   style: TextStyle(
@@ -415,7 +416,7 @@ class _RendemenTile extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Padi ${formatKg(item.beratPadiKg)} · '
+          'Berat kering ${formatKg(item.beratKeringKg)} · '
           'Beras bersih ${formatKg(item.berasBersihKg)} · '
           '${item.jumlahTransaksi} transaksi',
           style: const TextStyle(color: AppColors.textMuted, fontSize: 11),

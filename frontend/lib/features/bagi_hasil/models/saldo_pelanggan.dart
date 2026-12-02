@@ -18,6 +18,19 @@ double? _saldoDariApi(Map<String, dynamic> j) {
   return null;
 }
 
+/// Bagian pelanggan dari satu transaksi giling. Jangan memakai `saldo_kg`
+/// transaksi karena itu bisa berarti saldo agregat, bukan hasil transaksi.
+double? _bagianPelangganDariApi(Map<String, dynamic> j) {
+  final langsung = j['bagian_pelanggan_kg'];
+  if (langsung is num) return langsung.toDouble();
+  final hasil = j['hasil_giling'];
+  if (hasil is Map) {
+    final nilai = hasil['bagian_pelanggan_kg'];
+    if (nilai is num) return nilai.toDouble();
+  }
+  return null;
+}
+
 String? _teks(Map<String, dynamic> j, String kunci) {
   final nilai = j[kunci];
   if (nilai == null) return null;
@@ -97,7 +110,10 @@ class TransaksiPelanggan {
             : null);
 
     final tanggalTeks = _teks(j, 'tanggal');
-    final berat = j['berat_bersih_kg'];
+    final berat = j['berat_bersih_kg'] ??
+        (j['hasil_giling'] is Map
+            ? (j['hasil_giling'] as Map)['berat_beras_bersih_kg']
+            : null);
     final beratBersih = berat is num
         ? berat.toDouble()
         : double.tryParse(berat?.toString() ?? '');
@@ -112,7 +128,7 @@ class TransaksiPelanggan {
           beratBersih != null && beratBersih.isFinite && beratBersih > 0
           ? beratBersih
           : null,
-      saldoPelangganKg: _saldoDariApi(j),
+      saldoPelangganKg: _bagianPelangganDariApi(j),
     );
   }
 

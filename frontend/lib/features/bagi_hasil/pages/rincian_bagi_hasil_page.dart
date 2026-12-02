@@ -119,6 +119,7 @@ class _RincianBagiHasilPageState extends State<RincianBagiHasilPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text('Rincian Bagi Hasil')),
       body: LayoutBuilder(
         builder: (context, batas) {
           final samping = jarakSamping(batas.maxWidth);

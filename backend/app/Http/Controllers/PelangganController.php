@@ -33,7 +33,7 @@ class PelangganController extends Controller
         }
 
         $hasil = $query->orderBy('nama')
-            ->paginate($limit, ['id', 'nama', 'kontak', 'tipe_pelanggan', 'created_at']);
+            ->paginate($limit, ['id', 'nama', 'kontak', 'tipe_pelanggan', 'saldo_kg', 'created_at']);
 
         return ApiResponse::sukses('Daftar pelanggan', [
             'items' => $hasil->items(),
@@ -52,7 +52,7 @@ class PelangganController extends Controller
 
         return ApiResponse::sukses(
             'Detail pelanggan',
-            $pelanggan->only(['id', 'nama', 'kontak', 'tipe_pelanggan', 'created_at', 'updated_at'])
+            $pelanggan->only(['id', 'nama', 'kontak', 'tipe_pelanggan', 'saldo_kg', 'created_at', 'updated_at'])
                 + ['dibuat_oleh' => $pelanggan->pembuat?->only(['id', 'nama', 'role'])]
         );
     }
@@ -107,7 +107,7 @@ class PelangganController extends Controller
             ?? null;
 
         return ApiResponse::sukses('Riwayat transaksi pelanggan', [
-            'pelanggan' => array_merge($pelanggan->only(['id', 'nama', 'kontak', 'tipe_pelanggan']), [
+            'pelanggan' => array_merge($pelanggan->only(['id', 'nama', 'kontak', 'tipe_pelanggan', 'saldo_kg']), [
                 'status_terakhir' => $statusTerakhir,
                 'status_terakhir_label' => $statusTerakhir
                     ? (PadiMasuk::LABEL_STATUS[$statusTerakhir] ?? $statusTerakhir)
@@ -148,7 +148,7 @@ class PelangganController extends Controller
 
         return ApiResponse::sukses(
             'Pelanggan berhasil ditambahkan',
-            $pelanggan->only(['id', 'nama', 'kontak', 'tipe_pelanggan']),
+            $pelanggan->only(['id', 'nama', 'kontak', 'tipe_pelanggan', 'saldo_kg']),
             201
         );
     }

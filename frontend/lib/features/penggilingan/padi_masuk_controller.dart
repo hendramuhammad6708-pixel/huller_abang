@@ -25,6 +25,12 @@ class PadiMasukController extends ChangeNotifier {
   DateTimeRange? _rentang;
   int? _pelangganId;
   int? _kelasId;
+  final String? _statusAwal;
+  String? _status;
+
+  PadiMasukController({String? status})
+    : _statusAwal = status,
+      _status = status;
 
   List<PadiMasuk> get items => List.unmodifiable(_items);
   bool get memuat => _memuat;
@@ -32,9 +38,13 @@ class PadiMasukController extends ChangeNotifier {
   DateTimeRange? get rentang => _rentang;
   int? get pelangganId => _pelangganId;
   int? get kelasId => _kelasId;
+  String? get status => _status;
 
   bool get adaFilter =>
-      _rentang != null || _pelangganId != null || _kelasId != null;
+      _rentang != null ||
+      _pelangganId != null ||
+      _kelasId != null ||
+      _status != null;
 
   bool get memuatLagi => _memuatLagi;
 
@@ -62,6 +72,7 @@ class PadiMasukController extends ChangeNotifier {
     }
     if (_pelangganId != null) q.add('pelanggan_id=$_pelangganId');
     if (_kelasId != null) q.add('kelas_padi_id=$_kelasId');
+    if (_status != null) q.add('status=$_status');
     return '/padi-masuk?${q.join('&')}';
   }
 
@@ -138,9 +149,11 @@ class PadiMasukController extends ChangeNotifier {
     DateTimeRange? rentang,
     int? pelangganId,
     int? kelasId,
+    String? status,
     bool hapusRentang = false,
     bool hapusPelanggan = false,
     bool hapusKelas = false,
+    bool hapusStatus = false,
   }) {
     if (hapusRentang) {
       _rentang = null;
@@ -157,6 +170,11 @@ class PadiMasukController extends ChangeNotifier {
     } else if (kelasId != null) {
       _kelasId = kelasId;
     }
+    if (hapusStatus) {
+      _status = null;
+    } else if (status != null) {
+      _status = status;
+    }
     return muat(paksa: true);
   }
 
@@ -164,6 +182,7 @@ class PadiMasukController extends ChangeNotifier {
     _rentang = null;
     _pelangganId = null;
     _kelasId = null;
+    _status = _statusAwal;
     return muat(paksa: true);
   }
 

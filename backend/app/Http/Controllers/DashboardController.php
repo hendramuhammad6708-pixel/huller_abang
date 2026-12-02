@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HasilGiling;
 use App\Models\KelasPadi;
 use App\Models\PadiMasuk;
 use App\Models\Pelanggan;
@@ -20,6 +21,13 @@ class DashboardController extends Controller
             ->first();
 
         $padi = $this->ringkasPadiMasuk(now()->toDateString());
+        $stok = StokUpahHuller::query()
+            ->whereIn('kunci', [StokUpahHuller::KUNCI_OWNER, StokUpahHuller::KUNCI_OPERATOR])
+            ->pluck('saldo_kg', 'kunci');
+        $upahOwner = (float) ($stok[StokUpahHuller::KUNCI_OWNER] ?? 0);
+        $hakOperator = (float) ($stok[StokUpahHuller::KUNCI_OPERATOR] ?? 0);
+        $saldoTitip = (float) Pelanggan::sum('saldo_kg');
+        $rendemen = HasilGiling::whereNotNull('rendemen_persen')->avg('rendemen_persen');
 
         return ApiResponse::sukses('Ringkasan dashboard', [
             'total_operator' => (int) $operator->total,
@@ -44,10 +52,14 @@ class DashboardController extends Controller
             // "transaksi" sama dengan padi_masuk.jumlah_transaksi, dan "stok"
             // adalah total saldo upah owner + hak operator (kg).
             'transaksi' => $padi['jumlah'],
-            'stok' => round((float) StokUpahHuller::whereIn('kunci', [
-                StokUpahHuller::KUNCI_OWNER,
-                StokUpahHuller::KUNCI_OPERATOR,
-            ])->sum('saldo_kg'), 2),
+            'stok' => round($upahOwner + $hakOperator, 2),
+            'stok_upah' => [
+                'upah_owner_kg' => $upahOwner,
+                'hak_operator_kg' => $hakOperator,
+                'total_kg' => $upahOwner + $hakOperator,
+            ],
+            'saldo_titip_kg' => $saldoTitip,
+            'rendemen_rata_rata_persen' => $rendemen === null ? null : round((float) $rendemen, 2),
         ]);
     }
 

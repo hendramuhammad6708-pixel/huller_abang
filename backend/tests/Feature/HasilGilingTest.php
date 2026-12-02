@@ -74,7 +74,13 @@ class HasilGilingTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.status', 'selesai_giling')
             ->assertJsonPath('data.hasil_giling.berat_beras_bersih_kg', 300)
-            ->assertJsonPath('data.hasil_giling.operator.id', $this->operator->id);
+            ->assertJsonPath('data.hasil_giling.operator.id', $this->operator->id)
+            ->assertJsonPath('data.berat_bersih_kg', 300)
+            ->assertJsonPath('data.rendemen_persen', 75)
+            ->assertJsonPath('data.bagian_pelanggan_kg', 285)
+            ->assertJsonPath('data.upah_kotor_kg', 15)
+            ->assertJsonPath('data.hak_operator_kg', 0.75)
+            ->assertJsonPath('data.upah_owner_kg', 14.25);
 
         $this->assertDatabaseHas('hasil_giling', [
             'padi_masuk_id' => $padi->id,
