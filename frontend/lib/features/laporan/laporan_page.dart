@@ -98,7 +98,7 @@ class _LaporanPageState extends State<LaporanPage> {
     return n % 1 == 0 ? '${n.toInt()} kg' : '${n.toStringAsFixed(2)} kg';
   }
 
-  List> _baris() {
+  List<Map<String, dynamic>> _baris() {
     final rows = _data?['items'] ?? _data?['data'];
     if (rows is List && rows.isNotEmpty) {
       return rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
