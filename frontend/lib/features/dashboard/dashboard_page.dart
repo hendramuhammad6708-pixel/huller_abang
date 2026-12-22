@@ -10,6 +10,7 @@ import '../bagi_hasil/pages/saldo_pelanggan_page.dart';
 import '../pelanggan/widgets/format.dart';
 import '../penggilingan/models/padi_masuk.dart';
 import '../widgets/peringatan_card.dart';
+import '../stok_upah/pages/stok_upah_page.dart';
 
 /// Ringkasan dashboard owner dari GET /api/dashboard/summary.
 class DashboardPage extends StatefulWidget {
@@ -310,6 +311,15 @@ class _DashboardPageState extends State<DashboardPage> {
           nilai: formatKg(_desimal(totalStok)),
           rincian: 'Owner ${formatKg(_desimal(owner))} · '
               'Operator ${formatKg(_desimal(operator))}',
+          // Halaman stok upah khusus owner; saldo bisa berubah lewat opname
+          onTap: !Sesi.instance.owner
+              ? null
+              : () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const StokUpahPage()),
+                  );
+                  if (mounted) _muat();
+                },
         ),
         const SizedBox(height: 10),
         _KartuAngka(
