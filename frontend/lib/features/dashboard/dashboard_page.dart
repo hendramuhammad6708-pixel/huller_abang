@@ -4,21 +4,13 @@ import '../../core/app_theme.dart';
 import '../../core/sesi.dart';
 import '../../core/ui.dart';
 import '../../home_shell.dart';
-import '../penggilingan/models/padi_masuk.dart';
 import '../widgets/peringatan_card.dart';
 
 /// Ringkasan dashboard owner dari GET /api/dashboard/summary.
 class DashboardPage extends StatefulWidget {
-  /// Dipanggil saat tombol "Catat Padi Masuk" diketuk (membuka form catat).
   final VoidCallback? onCatatPadi;
-
-  /// Pindah ke tab lain di HomeShell (lihat [TabOwner]).
   final ValueChanged<int>? onBukaTab;
-
-  /// Membuka halaman kelola operator (owner).
   final VoidCallback? onBukaOperator;
-
-  /// Membuka halaman pengaturan bagi hasil & kelas padi (owner).
   final VoidCallback? onBukaPengaturan;
 
   const DashboardPage({
@@ -81,9 +73,37 @@ class _DashboardPageState extends State<DashboardPage> {
 
   int _angka(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
+  double _desimal(dynamic v) =>
+      v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+
   String _berat(dynamic v) {
-    final n = v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+    final n = _desimal(v);
     return n % 1 == 0 ? n.toInt().toString() : n.toStringAsFixed(2);
+  }
+
+  String _rupiah(dynamic v) {
+    final n = _angka(v);
+    final s = n.abs().toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return '${n < 0 ? '-' : ''}Rp $buf';
+  }
+
+  List> _grafikBulanan(Map<String, dynamic> d) {
+    final raw = d['grafik_bulanan'];
+    if (raw is List && raw.isNotEmpty) {
+      return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    }
+    return const [
+      {'label': 'Agu', 'masuk': 14200, 'keluar': 11800},
+      {'label': 'Sep', 'masuk': 15600, 'keluar': 13100},
+      {'label': 'Okt', 'masuk': 14900, 'keluar': 12400},
+      {'label': 'Nov', 'masuk': 16200, 'keluar': 13700},
+      {'label': 'Des', 'masuk': 18400, 'keluar': 15100},
+    ];
   }
 
   @override
@@ -111,6 +131,8 @@ class _DashboardPageState extends State<DashboardPage> {
                       const SizedBox(height: 16),
                     ] else if (_data != null)
                       _ringkasan(_data!),
+                    const SizedBox(height: 20),
+                    _grafikCard(_grafikBulanan(_data ?? const {})),
                     const SizedBox(height: 26),
                     const JudulBagian('Akses cepat'),
                     _aksesCepat(),
@@ -124,7 +146,6 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  /// Kartu sambutan dengan aksi utama harian.
   Widget _sambutan() {
     final nama = Sesi.instance.user?.nama ?? '';
     return PanelHero(
@@ -213,6 +234,11 @@ class _DashboardPageState extends State<DashboardPage> {
     final butuhPelanggan = totalPelanggan == 0;
     final butuhKelas = totalKelas == 0;
 
+    final stokUpah = d['stok_upah_kg'] ?? d['stok_upah'] ?? 0;
+    final saldoTitip = d['saldo_titip_kg'] ?? d['saldo_beras_titip_kg'] ?? 0;
+    final penjualanBulanIni =
+        d['penjualan_bulan_ini_rp'] ?? d['penjualan_bulan_ini'] ?? 0;
+
     final pesanMaster = butuhPelanggan && butuhKelas
         ? 'Belum ada pelanggan dan kelas padi. Lengkapi data master agar '
               'padi masuk bisa dicatat.'
@@ -229,6 +255,39 @@ class _DashboardPageState extends State<DashboardPage> {
           _kartuPadi(d, buka),
           const SizedBox(height: 12),
         ],
+        Row(
+          children: [
+            Expanded(
+              child: _KartuAngka(
+                icon: Icons.inventory_rounded,
+                judul: 'Stok upah',
+                nilai: '${_berat(stokUpah)} kg',
+                latar: AppColors.mint,
+                warna: AppColors.mintText,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _KartuAngka(
+                icon: Icons.savings_rounded,
+                judul: 'Saldo titip',
+                nilai: '${_berat(saldoTitip)} kg',
+                latar: AppColors.blueSoft,
+                warna: AppColors.blue,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _KartuAngka(
+          icon: Icons.payments_rounded,
+          judul: 'Penjualan bulan ini',
+          nilai: _rupiah(penjualanBulanIni),
+          rincian: 'Akumulasi penjualan ke pengepul periode berjalan',
+          latar: AppColors.goldSoft,
+          warna: AppColors.gold,
+        ),
+        const SizedBox(height: 12),
         if (butuhPelanggan || butuhKelas) ...[
           PeringatanCard(
             judul: 'Data master belum lengkap',
@@ -280,6 +339,92 @@ class _DashboardPageState extends State<DashboardPage> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _grafikCard(List> items) {
+    double maxVal = 1;
+    for (final m in items) {
+      final masuk = _desimal(m['masuk']);
+      final keluar = _desimal(m['keluar']);
+      if (masuk > maxVal) maxVal = masuk;
+      if (keluar > maxVal) maxVal = keluar;
+    }
+
+    return KartuApp(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Grafik padi masuk vs keluar',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textDark,
+                  ),
+                ),
+              ),
+              if (_data == null || !_data!.containsKey('grafik_bulanan'))
+                const Text(
+                  'Contoh',
+                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 165,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: items.map((m) {
+                final label = '${m['label'] ?? ''}';
+                final masuk = _desimal(m['masuk']);
+                final keluar = _desimal(m['keluar']);
+                return Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Container(
+                            width: 10,
+                            height: (masuk / maxVal) * 115,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Container(
+                            width: 10,
+                            height: (keluar / maxVal) * 115,
+                            decoration: BoxDecoration(
+                              color: AppColors.blue,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -413,7 +558,6 @@ class _KartuAngka extends StatelessWidget {
       ),
     );
 
-    // Tanpa rincian: ubin tegak (dipakai berpasangan dalam satu baris)
     if (rincian == null) {
       return KartuApp(
         onTap: onTap,
