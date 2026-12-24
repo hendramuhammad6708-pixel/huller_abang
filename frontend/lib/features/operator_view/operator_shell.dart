@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../core/sesi.dart';
 import '../pelanggan/pelanggan_controller.dart';
+import '../pengambilan_beras/pengambilan_beras_page.dart';
 import '../pengaturan/pengaturan_controller.dart';
 import '../penggilingan/padi_masuk_controller.dart';
 import '../penggilingan/penggilingan_page.dart';
 import '../penjemuran/penjemuran_page.dart';
 import '../penjemuran/penjemuran_service.dart';
 
-/// Kerangka tampilan Operator: Padi Masuk dan Penjemuran.
-/// Dirancang mobile-first dan dipakai [HomeShell] saat role bukan owner.
+
 class OperatorShell extends StatefulWidget {
   const OperatorShell({super.key});
 
@@ -42,6 +42,7 @@ class _OperatorShellState extends State<OperatorShell> {
   static const _menu = [
     _Menu('Padi Masuk', Icons.grain_outlined, Icons.grain_rounded),
     _Menu('Penjemuran', Icons.wb_sunny_outlined, Icons.wb_sunny_rounded),
+    _Menu('Pengambilan', Icons.rice_bowl_outlined, Icons.rice_bowl_rounded),
   ];
 
   Future<void> _keluar() async {
@@ -123,11 +124,11 @@ class _OperatorShellState extends State<OperatorShell> {
                 pengaturan: _pengaturan,
               ),
               PenjemuranPage(
-                service: PenjemuranService(
-                  tokenGetter: () async => Sesi.instance.token,
-                ),
-                pelanggan: _pelanggan,
+                service: PenjemuranService(),
+                padiController: _padiMasuk,
+                pengaturan: _pengaturan,
               ),
+              const PengambilanBerasPage(),
             ],
           ),
         ),
