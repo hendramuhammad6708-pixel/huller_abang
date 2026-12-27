@@ -8,7 +8,6 @@ import '../bagi_hasil/pages/rendemen_per_kelas_page.dart';
 import '../bagi_hasil/pages/rincian_bagi_hasil_page.dart';
 import '../bagi_hasil/pages/saldo_pelanggan_page.dart';
 import '../pelanggan/widgets/format.dart';
-import '../penggilingan/models/padi_masuk.dart';
 import '../widgets/peringatan_card.dart';
 
 /// Ringkasan dashboard owner dari GET /api/dashboard/summary.
@@ -18,8 +17,16 @@ class DashboardPage extends StatefulWidget {
 
   /// Pindah ke tab lain di HomeShell (lihat [TabOwner]).
   final ValueChanged<int>? onBukaTab;
+  final VoidCallback? onBukaOperator;
+  final VoidCallback? onBukaPengaturan;
 
-  const DashboardPage({super.key, this.onCatatPadi, this.onBukaTab});
+  const DashboardPage({
+    super.key,
+    this.onCatatPadi,
+    this.onBukaTab,
+    this.onBukaOperator,
+    this.onBukaPengaturan,
+  });
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -81,8 +88,36 @@ class _DashboardPageState extends State<DashboardPage> {
     return n % 1 == 0 ? n.toInt().toString() : n.toStringAsFixed(2);
   }
 
+  String _rupiah(dynamic v) {
+    final n = _angka(v);
+    final s = n.abs().toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+      buf.write(s[i]);
+    }
+    return '${n < 0 ? '-' : ''}Rp $buf';
+  }
+
+  List<Map<String, dynamic>> _grafikBulanan(Map<String, dynamic> d) {
+    final raw = d['grafik_bulanan'];
+    if (raw is List && raw.isNotEmpty) {
+      return raw
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+    }
+    return const [
+      {'label': 'Agu', 'masuk': 14200, 'keluar': 11800},
+      {'label': 'Sep', 'masuk': 15600, 'keluar': 13100},
+      {'label': 'Okt', 'masuk': 14900, 'keluar': 12400},
+      {'label': 'Nov', 'masuk': 16200, 'keluar': 13700},
+      {'label': 'Des', 'masuk': 18400, 'keluar': 15100},
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final d = _data;
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: _muat,
@@ -102,20 +137,17 @@ class _DashboardPageState extends State<DashboardPage> {
                     )
                   else if (_galat != null)
                     BannerGalat(_galat!, onUlangi: _muat)
-                  else if (_data != null)
-                    _ringkasan(_data!),
-                  if (_data != null) ...[
+                  else if (d != null)
+                    _ringkasan(d),
+                  if (d != null) ...[
                     const SizedBox(height: 24),
                     const JudulBagian('Bagi hasil & saldo'),
-                    _kartuBagiHasil(_data!),
+                    _kartuBagiHasil(d),
                     const SizedBox(height: 24),
+                    _grafikCard(_grafikBulanan(d)),
+                    const SizedBox(height: 26),
+                    _aksesCepat(),
                   ],
-                  const JudulBagian('Segera hadir'),
-                  const _ModulMenyusul(
-                    icon: Icons.point_of_sale_outlined,
-                    judul: 'Penjualan',
-                    pesan: 'Pencatatan penjualan beras',
-                  ),
                 ],
               ),
             ),
@@ -125,7 +157,6 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  /// Kartu sambutan dengan aksi utama harian.
   Widget _sambutan() {
     final nama = Sesi.instance.user?.nama ?? '';
     return PanelHero(
@@ -199,18 +230,72 @@ class _DashboardPageState extends State<DashboardPage> {
         ? d['pelanggan_per_tipe'] as Map
         : const {};
     final buka = widget.onBukaTab;
+    final totalPelanggan = _angka(d['total_pelanggan']);
+    final totalKelas = _angka(d['total_kelas_padi']);
+    final butuhPelanggan = totalPelanggan == 0;
+    final butuhKelas = totalKelas == 0;
+
+    final stokUpah = d['stok_upah_kg'] ?? d['stok'] ?? 0;
+    final saldoTitip = d['saldo_titip_kg'] ?? d['saldo_beras_titip_kg'] ?? 0;
+    final penjualanBulanIni =
+        d['penjualan_bulan_ini_rp'] ?? d['penjualan_bulan_ini'] ?? 0;
+
+    final pesanMaster = butuhPelanggan && butuhKelas
+        ? 'Belum ada pelanggan dan kelas padi. Lengkapi data master agar '
+            'padi masuk bisa dicatat.'
+        : butuhPelanggan
+        ? 'Belum ada pelanggan. Tambahkan petani atau pengepul sebelum '
+            'mencatat padi masuk.'
+        : 'Belum ada kelas padi. Tambahkan kelas di Pengaturan sebelum '
+            'mencatat padi masuk.';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _kartuPadi(d, buka),
         const SizedBox(height: 12),
-        const PeringatanCard(
-          judul: 'Informasi operasional',
-          pesan: 'Pastikan data pelanggan dan kelas padi sudah tersedia '
-              'sebelum mencatat padi masuk.',
+        Row(
+          children: [
+            Expanded(
+              child: _KartuAngka(
+                icon: Icons.inventory_rounded,
+                judul: 'Stok upah',
+                nilai: '${_berat(stokUpah)} kg',
+                latar: AppColors.mint,
+                warna: AppColors.mintText,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _KartuAngka(
+                icon: Icons.savings_rounded,
+                judul: 'Saldo titip',
+                nilai: '${_berat(saldoTitip)} kg',
+                latar: AppColors.blueSoft,
+                warna: AppColors.blue,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 26),
+        const SizedBox(height: 12),
+        _KartuAngka(
+          icon: Icons.payments_rounded,
+          judul: 'Penjualan bulan ini',
+          nilai: _rupiah(penjualanBulanIni),
+          rincian: 'Akumulasi penjualan ke pengepul periode berjalan',
+          latar: AppColors.goldSoft,
+          warna: AppColors.gold,
+        ),
+        const SizedBox(height: 12),
+        if (butuhPelanggan || butuhKelas) ...[
+          PeringatanCard(
+            judul: 'Data master belum lengkap',
+            pesan: pesanMaster,
+            ikon: Icons.warning_amber_rounded,
+          ),
+          const SizedBox(height: 12),
+        ],
+        const SizedBox(height: 14),
         const JudulBagian('Data master'),
         _KartuAngka(
           icon: Icons.groups_rounded,
@@ -250,46 +335,6 @@ class _DashboardPageState extends State<DashboardPage> {
             ],
           ],
         ),
-        if (buka != null) ...[
-          const SizedBox(height: 26),
-          const JudulBagian('Akses cepat'),
-          KartuApp(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              children: [
-                _Pintasan(
-                  icon: Icons.history_rounded,
-                  label: 'Riwayat padi masuk',
-                  onTap: () => buka(TabOwner.padi),
-                ),
-                const Divider(indent: 72),
-                _Pintasan(
-                  icon: Icons.wb_sunny_rounded,
-                  label: 'Jadwal penjemuran',
-                  latar: AppColors.goldSoft,
-                  warna: AppColors.gold,
-                  onTap: () => buka(TabOwner.penjemuran),
-                ),
-                const Divider(indent: 72),
-                _Pintasan(
-                  icon: Icons.person_add_alt_1_rounded,
-                  label: 'Tambah pelanggan',
-                  latar: AppColors.blueSoft,
-                  warna: AppColors.blue,
-                  onTap: () => buka(TabOwner.pelanggan),
-                ),
-                const Divider(indent: 72),
-                _Pintasan(
-                  icon: Icons.percent_rounded,
-                  label: 'Atur bagi hasil',
-                  latar: AppColors.goldSoft,
-                  warna: AppColors.gold,
-                  onTap: () => buka(TabOwner.pengaturan),
-                ),
-              ],
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -318,7 +363,7 @@ class _DashboardPageState extends State<DashboardPage> {
           nilai: formatKg(_desimal(saldo)),
           rincian: 'Total beras milik pelanggan yang masih dititip',
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => SaldoPelangganPage()),
+            MaterialPageRoute(builder: (_) => const SaldoPelangganPage()),
           ),
         ),
         const SizedBox(height: 10),
@@ -328,7 +373,7 @@ class _DashboardPageState extends State<DashboardPage> {
           nilai: rendemen == null ? '-' : '${_berat(rendemen)}%',
           rincian: 'Dari seluruh transaksi yang sudah digiling',
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => RendemenPerKelasPage()),
+            MaterialPageRoute(builder: (_) => const RendemenPerKelasPage()),
           ),
         ),
         const Divider(height: 26),
@@ -336,17 +381,102 @@ class _DashboardPageState extends State<DashboardPage> {
           icon: Icons.calculate_outlined,
           label: 'Kalkulator bagi hasil',
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => RincianBagiHasilPage()),
+            MaterialPageRoute(builder: (_) => const RincianBagiHasilPage()),
           ),
         ),
       ],
     );
   }
 
+  Widget _grafikCard(List<Map<String, dynamic>> items) {
+    double maxVal = 1;
+    for (final m in items) {
+      final masuk = _desimal(m['masuk']);
+      final keluar = _desimal(m['keluar']);
+      if (masuk > maxVal) maxVal = masuk;
+      if (keluar > maxVal) maxVal = keluar;
+    }
+
+    return KartuApp(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Grafik padi masuk vs keluar',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textDark,
+                  ),
+                ),
+              ),
+              if (_data == null || !_data!.containsKey('grafik_bulanan'))
+                const Text(
+                  'Contoh',
+                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 165,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: items.map((m) {
+                final label = '${m['label'] ?? ''}';
+                final masuk = _desimal(m['masuk']);
+                final keluar = _desimal(m['keluar']);
+                return Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Container(
+                            width: 10,
+                            height: (masuk / maxVal) * 115,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Container(
+                            width: 10,
+                            height: (keluar / maxVal) * 115,
+                            decoration: BoxDecoration(
+                              color: AppColors.blue,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _kartuPadi(Map<String, dynamic> d, ValueChanged<int>? buka) {
     final pm = d['padi_masuk'] is Map ? d['padi_masuk'] as Map : const {};
-    final hariIni =
-        pm['hari_ini'] is Map ? pm['hari_ini'] as Map : const {};
+    final hariIni = pm['hari_ini'] is Map ? pm['hari_ini'] as Map : const {};
     final total = pm['total_berat_kg'] ??
         d['total_berat_basah_kg'] ??
         d['total_berat_kg'] ??
@@ -364,6 +494,72 @@ class _DashboardPageState extends State<DashboardPage> {
       latar: AppColors.goldSoft,
       warna: AppColors.gold,
       onTap: buka == null ? null : () => buka(TabOwner.padi),
+    );
+  }
+
+  Widget _aksesCepat() {
+    final buka = widget.onBukaTab;
+    final item = <Widget>[
+      if (buka != null)
+        _Pintasan(
+          icon: Icons.history_rounded,
+          label: 'Riwayat padi masuk',
+          onTap: () => buka(TabOwner.padi),
+        ),
+      if (buka != null)
+        _Pintasan(
+          icon: Icons.wb_sunny_rounded,
+          label: 'Jadwal penjemuran',
+          latar: AppColors.goldSoft,
+          warna: AppColors.gold,
+          onTap: () => buka(TabOwner.penjemuran),
+        ),
+      if (buka != null)
+        _Pintasan(
+          icon: Icons.person_add_alt_1_rounded,
+          label: 'Tambah pelanggan',
+          latar: AppColors.blueSoft,
+          warna: AppColors.blue,
+          onTap: () => buka(TabOwner.pelanggan),
+        ),
+      if (buka != null || widget.onBukaPengaturan != null)
+        _Pintasan(
+          icon: Icons.percent_rounded,
+          label: 'Atur bagi hasil',
+          latar: AppColors.goldSoft,
+          warna: AppColors.gold,
+          onTap: () => widget.onBukaPengaturan != null
+              ? widget.onBukaPengaturan!()
+              : buka!(TabOwner.pengaturan),
+        ),
+      if (widget.onBukaOperator != null)
+        _Pintasan(
+          icon: Icons.badge_outlined,
+          label: 'Kelola operator',
+          latar: AppColors.blueSoft,
+          warna: AppColors.blue,
+          onTap: widget.onBukaOperator!,
+        ),
+    ];
+
+    if (item.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const JudulBagian('Akses cepat'),
+        KartuApp(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              for (var i = 0; i < item.length; i++) ...[
+                if (i > 0) const Divider(indent: 72),
+                item[i],
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -403,7 +599,6 @@ class _KartuAngka extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: AppColors.textMuted));
 
-    // Tanpa rincian: ubin tegak (dipakai berpasangan dalam satu baris)
     if (rincian == null) {
       return KartuApp(
         onTap: onTap,
@@ -477,50 +672,5 @@ class _Pintasan extends StatelessWidget {
             style: const TextStyle(
                 fontWeight: FontWeight.w700, color: AppColors.textDark)),
         trailing: const Icon(Icons.chevron_right_rounded),
-      );
-}
-
-/// Modul yang belum tersedia, ditandai jelas agar tidak dikira data nol.
-class _ModulMenyusul extends StatelessWidget {
-  final IconData icon;
-  final String judul;
-  final String pesan;
-
-  const _ModulMenyusul(
-      {required this.icon, required this.judul, required this.pesan});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(AppRadius.besar),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            IkonKotak(icon,
-                latar: AppColors.background,
-                warna: AppColors.textMuted,
-                ukuran: 40),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(judul,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark)),
-                  Text(pesan,
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textMuted)),
-                ],
-              ),
-            ),
-            const Lencana('Segera',
-                latar: AppColors.goldSoft, warna: AppColors.gold),
-          ],
-        ),
       );
 }
