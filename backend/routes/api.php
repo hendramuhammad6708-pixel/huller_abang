@@ -4,11 +4,14 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BagiHasilController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KelasPadiController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\OperatorController;
 use App\Http\Controllers\PadiMasukController;
 use App\Http\Controllers\PelangganController;
+use App\Http\Controllers\PengambilanController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PenjemuranController;
+use App\Http\Controllers\PenjualanController;
 use App\Support\ApiResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -76,6 +79,17 @@ Route::middleware(['auth:sanctum', 'aktif'])->group(function () {
     Route::put('/padi-masuk/{padiMasuk}/penjemuran', [PenjemuranController::class, 'update']);
     Route::post('/penjemuran/{padiMasuk}/mulai', [PenjemuranController::class, 'mulai']);
     Route::post('/penjemuran/{padiMasuk}/selesai', [PenjemuranController::class, 'selesai']);
+
+    // Pengambilan beras oleh pelanggan (sekaligus/berkala, dibatasi saldo)
+    Route::get('/pelanggan/{id}/pengambilan', [PengambilanController::class, 'index']);
+    Route::post('/pelanggan/{id}/pengambilan', [PengambilanController::class, 'store']);
+
+    // Penjualan ke pengepul
+    Route::get('/penjualan', [PenjualanController::class, 'index']);
+    Route::post('/penjualan', [PenjualanController::class, 'store']);
+
+    // Laporan
+    Route::get('/laporan/belum-ambil', [LaporanController::class, 'belumAmbil']);
 });
 
 // Modul di bawah ini butuh token Sanctum + role owner (lihat docs/api/*.md)
