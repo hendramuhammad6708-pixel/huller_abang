@@ -1,9 +1,5 @@
 # API Stok Upah (Sprint 4)
 
-> **Status: usulan dari frontend, belum ada di backend.** Aplikasi Flutter
-> (`frontend/lib/features/stok_upah/`) sudah memakai kontrak ini. Selama endpoint
-> belum ada (404), aplikasi menampilkan "Fitur ini belum tersedia di server".
-
 Semua endpoint butuh token dan khusus `owner`. `kunci` bernilai `upah_owner` atau
 `hak_operator` (sama dengan `stok_upah_huller.kunci`). Saldo saat ini dibaca dari
 `stok_upah` pada `GET /api/dashboard/summary` yang sudah ada.

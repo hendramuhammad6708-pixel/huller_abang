@@ -26,4 +26,14 @@ class MutasiStokUpah extends Model
     {
         return $this->belongsTo(StokUpahHuller::class, 'stok_upah_huller_id');
     }
+
+    public function padiMasuk(): BelongsTo
+    {
+        return $this->belongsTo(PadiMasuk::class, 'padi_masuk_id');
+    }
+
+    public function pembuat(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'dibuat_oleh');
+    }
 }

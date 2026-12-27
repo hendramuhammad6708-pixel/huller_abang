@@ -12,6 +12,7 @@ use App\Http\Controllers\PengambilanController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PenjemuranController;
 use App\Http\Controllers\PenjualanController;
+use App\Http\Controllers\StokUpahController;
 use App\Support\ApiResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -106,4 +107,17 @@ Route::middleware(['auth:sanctum', 'aktif', 'role:owner'])->group(function () {
     Route::post('/kelas-padi', [KelasPadiController::class, 'store']);
     Route::put('/kelas-padi/{id}', [KelasPadiController::class, 'update']);
     Route::delete('/kelas-padi/{id}', [KelasPadiController::class, 'destroy']);
+
+    // --- Stok upah & stok opname
+    Route::get('/stok-upah/mutasi', [StokUpahController::class, 'mutasi']);
+    Route::post('/stok-upah/opname', [StokUpahController::class, 'opname']);
+
+    // --- Laporan
+    Route::get('/laporan/harian', [LaporanController::class, 'harian']);
+    Route::get('/laporan/bulanan', [LaporanController::class, 'bulanan']);
+    Route::get('/laporan/pelanggan', [LaporanController::class, 'pelanggan']);
+    Route::get('/laporan/saldo_beras', [LaporanController::class, 'saldoBeras']);
+    Route::get('/laporan/produksi', [LaporanController::class, 'produksi']);
+    Route::get('/laporan/hak-operator', [LaporanController::class, 'hakOperator']);
+    Route::get('/laporan/keuangan', [LaporanController::class, 'keuangan']);
 });
