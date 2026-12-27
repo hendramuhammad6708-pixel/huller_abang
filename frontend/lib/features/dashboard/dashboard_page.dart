@@ -7,9 +7,11 @@ import '../../home_shell.dart';
 import '../bagi_hasil/pages/rendemen_per_kelas_page.dart';
 import '../bagi_hasil/pages/rincian_bagi_hasil_page.dart';
 import '../bagi_hasil/pages/saldo_pelanggan_page.dart';
+import '../laporan/laporan_page.dart';
 import '../pelanggan/widgets/format.dart';
-import '../widgets/peringatan_card.dart';
+import '../penggilingan/models/padi_masuk.dart' show formatTanggal;
 import '../stok_upah/pages/stok_upah_page.dart';
+import '../widgets/peringatan_card.dart';
 
 /// Ringkasan dashboard owner dari GET /api/dashboard/summary.
 class DashboardPage extends StatefulWidget {
@@ -373,7 +375,7 @@ class _DashboardPageState extends State<DashboardPage> {
           nilai: formatKg(_desimal(saldo)),
           rincian: 'Total beras milik pelanggan yang masih dititip',
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const SaldoPelangganPage()),
+            MaterialPageRoute(builder: (_) => SaldoPelangganPage()),
           ),
         ),
         const SizedBox(height: 10),
@@ -383,7 +385,7 @@ class _DashboardPageState extends State<DashboardPage> {
           nilai: rendemen == null ? '-' : '${_berat(rendemen)}%',
           rincian: 'Dari seluruh transaksi yang sudah digiling',
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const RendemenPerKelasPage()),
+            MaterialPageRoute(builder: (_) => RendemenPerKelasPage()),
           ),
         ),
         const Divider(height: 26),
@@ -391,7 +393,7 @@ class _DashboardPageState extends State<DashboardPage> {
           icon: Icons.calculate_outlined,
           label: 'Kalkulator bagi hasil',
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const RincianBagiHasilPage()),
+            MaterialPageRoute(builder: (_) => RincianBagiHasilPage()),
           ),
         ),
       ],
@@ -550,6 +552,15 @@ class _DashboardPageState extends State<DashboardPage> {
           warna: AppColors.blue,
           onTap: widget.onBukaOperator!,
         ),
+      _Pintasan(
+        icon: Icons.assessment_outlined,
+        label: 'Laporan',
+        latar: AppColors.mint,
+        warna: AppColors.mintText,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const LaporanPage()),
+        ),
+      ),
     ];
 
     if (item.isEmpty) return const SizedBox.shrink();

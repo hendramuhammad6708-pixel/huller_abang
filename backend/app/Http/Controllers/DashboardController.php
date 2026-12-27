@@ -6,7 +6,9 @@ use App\Models\HasilGiling;
 use App\Models\KelasPadi;
 use App\Models\PadiMasuk;
 use App\Models\Pelanggan;
+use App\Models\PengambilanBeras;
 use App\Models\Pengaturan;
+use App\Models\Penjualan;
 use App\Models\StokUpahHuller;
 use App\Models\User;
 use App\Support\ApiResponse;
@@ -53,6 +55,7 @@ class DashboardController extends Controller
             // adalah total saldo upah owner + hak operator (kg).
             'transaksi' => $padi['jumlah'],
             'stok' => round($upahOwner + $hakOperator, 2),
+            'stok_upah_kg' => round($upahOwner + $hakOperator, 2),
             'stok_upah' => [
                 'upah_owner_kg' => $upahOwner,
                 'hak_operator_kg' => $hakOperator,
@@ -60,6 +63,11 @@ class DashboardController extends Controller
             ],
             'saldo_titip_kg' => $saldoTitip,
             'rendemen_rata_rata_persen' => $rendemen === null ? null : round((float) $rendemen, 2),
+            'penjualan_bulan_ini_rp' => round((float) Penjualan::query()
+                ->whereYear('tanggal', now()->year)
+                ->whereMonth('tanggal', now()->month)
+                ->sum('total_kas'), 2),
+            'grafik_bulanan' => $this->grafikBulanan(),
         ]);
     }
 
@@ -89,6 +97,35 @@ class DashboardController extends Controller
             'dijemur' => (int) $baris->dijemur,
             'siap_giling' => (int) $baris->siap_giling,
         ];
+    }
+
+    private function grafikBulanan(): array
+    {
+        $bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $hasil = [];
+
+        for ($i = 5; $i >= 0; $i--) {
+            $awal = now()->startOfMonth()->subMonths($i);
+            $akhir = $awal->copy()->endOfMonth();
+            $dari = $awal->toDateString();
+            $sampai = $akhir->toDateString();
+
+            $masuk = (float) PadiMasuk::where('status_transaksi', '!=', PadiMasuk::STATUS_VOID)
+                ->whereBetween('tanggal', [$dari, $sampai])
+                ->sum('berat_basah_kg');
+            $keluar = (float) PengambilanBeras::whereBetween('tanggal', [$dari, $sampai])
+                ->sum('jumlah_kg')
+                + (float) Penjualan::whereBetween('tanggal', [$dari, $sampai])
+                    ->sum('berat_kg');
+
+            $hasil[] = [
+                'label' => $bulan[$awal->month - 1],
+                'masuk' => round($masuk, 2),
+                'keluar' => round($keluar, 2),
+            ];
+        }
+
+        return $hasil;
     }
 
     private function hitungPelangganPerTipe(): array
