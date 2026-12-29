@@ -98,18 +98,19 @@ class _PengaturanPageState extends State<PengaturanPage> {
   }
 
   Future<void> _formKelas([KelasBeras? kelas]) async {
-    final nama = await showDialog<String>(
+    final isian = await showDialog<(String, List<String>)>(
       context: context,
       builder: (_) => _KelasDialog(controller: widget.controller, kelas: kelas),
     );
-    if (nama == null || !mounted) return;
+    if (isian == null || !mounted) return;
+    final (nama, jenis) = isian;
     try {
       if (kelas == null) {
-        await widget.controller.tambahKelas(nama);
+        await widget.controller.tambahKelas(nama, jenis);
         if (mounted) _snack('Kelas "$nama" ditambahkan');
       } else {
-        await widget.controller.ubahKelas(kelas.id, nama);
-        if (mounted) _snack('Kelas diubah menjadi "$nama"');
+        await widget.controller.ubahKelas(kelas.id, nama, jenis);
+        if (mounted) _snack('Kelas "$nama" disimpan');
       }
     } on ApiJawaban catch (e) {
       if (mounted) _snackGalat(e.pesan);
@@ -374,12 +375,24 @@ class _PengaturanPageState extends State<PengaturanPage> {
         const Icon(Icons.circle, size: 8, color: AppColors.primaryLight),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            k.nama,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              color: AppColors.textDark,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                k.nama,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textDark,
+                ),
+              ),
+              Text(
+                k.jenis.isEmpty ? 'Belum ada jenis beras' : k.jenis.join(', '),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
           ),
         ),
         IconButton(
@@ -414,9 +427,28 @@ class _KelasDialog extends StatefulWidget {
 class _KelasDialogState extends State<_KelasDialog> {
   final _formKey = GlobalKey<FormState>();
   late final _nama = TextEditingController(text: widget.kelas?.nama);
+  final _jenisBaru = TextEditingController();
+  late final _jenis = <String>[...?widget.kelas?.jenis];
+  String? _galatJenis;
+
+  /// Pindahkan isi kotak jenis ke daftar; false bila tidak valid.
+  bool _tambahJenis() {
+    final s = _jenisBaru.text.trim();
+    if (s.isEmpty) return true;
+    final dobel = _jenis.any((j) => j.toLowerCase() == s.toLowerCase());
+    setState(() {
+      _galatJenis = dobel ? 'Jenis ini sudah ada' : null;
+      if (!dobel) {
+        _jenis.add(s);
+        _jenisBaru.clear();
+      }
+    });
+    return !dobel;
+  }
 
   @override
   void dispose() {
+    _jenisBaru.dispose();
     _nama.dispose();
     super.dispose();
   }
@@ -434,14 +466,16 @@ class _KelasDialogState extends State<_KelasDialog> {
   }
 
   void _simpan() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.pop(context, _nama.text.trim());
+    // Jenis yang sudah diketik tapi belum ditekan "+" ikut disimpan
+    if (_tambahJenis() && _formKey.currentState!.validate()) {
+      Navigator.pop(context, (_nama.text.trim(), _jenis));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(
         widget.kelas == null ? 'Kelas Beras Baru' : 'Ubah Kelas Beras',
       ),
@@ -449,17 +483,55 @@ class _KelasDialogState extends State<_KelasDialog> {
         width: 340,
         child: Form(
           key: _formKey,
-          child: TextFormField(
-            key: const Key('field-kelas'),
-            controller: _nama,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Nama kelas / jenis',
-              hintText: 'Contoh: Pandan Wangi',
-            ),
-            validator: _validasi,
-            onFieldSubmitted: (_) => _simpan(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                key: const Key('field-kelas'),
+                controller: _nama,
+                autofocus: widget.kelas == null,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Nama kelas',
+                  hintText: 'Contoh: Kelas 1',
+                ),
+                validator: _validasi,
+                onFieldSubmitted: (_) => _simpan(),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                key: const Key('field-jenis'),
+                controller: _jenisBaru,
+                maxLength: 50,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: 'Jenis beras',
+                  hintText: 'Contoh: IR 42',
+                  errorText: _galatJenis,
+                  counterText: '',
+                  suffixIcon: IconButton(
+                    key: const Key('btn-tambah-jenis'),
+                    tooltip: 'Tambah jenis beras',
+                    onPressed: _tambahJenis,
+                    icon: const Icon(Icons.add_circle_outline_rounded),
+                  ),
+                ),
+                onSubmitted: (_) => _tambahJenis(),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final j in _jenis)
+                    InputChip(
+                      label: Text(j),
+                      onDeleted: () => setState(() => _jenis.remove(j)),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

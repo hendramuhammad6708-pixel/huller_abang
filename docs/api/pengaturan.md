@@ -53,7 +53,7 @@ Respons `200` (master kecil: seluruh data dikirim sekaligus):
 
 ## POST /api/kelas-padi — tambah kelas
 
-Body: `{ "nama_kelas": "Kelas 3" }` (wajib, maksimal 50 karakter, tidak boleh sama dengan yang sudah ada).
+Body: `{ "nama_kelas": "Kelas 3", "jenis_beras": ["IR 42", "Sokan"] }`. `nama_kelas` wajib, maksimal 50 karakter, tidak boleh sama dengan yang sudah ada. `jenis_beras` opsional: maksimal 50 nama, masing-masing maksimal 50 karakter, tidak boleh dobel. Saat `PUT`, daftar tidak berubah bila `jenis_beras` tidak dikirim. `GET` selalu mengirim `jenis_beras` (array, bisa kosong).
 Respons `201`: `data` berisi `id`. Respons `422` jika kosong atau nama sudah ada.
 
 ## PUT /api/kelas-padi/{id} — ubah nama kelas

@@ -29,6 +29,7 @@ class _FormPelangganPageState extends State<FormPelangganPage> {
   final _formKey = GlobalKey<FormState>();
   late final _nama = TextEditingController(text: widget.pelanggan?.nama);
   late final _kontak = TextEditingController(text: widget.pelanggan?.kontak);
+  late final _alamat = TextEditingController(text: widget.pelanggan?.alamat);
   late TipePelanggan _tipe = widget.pelanggan?.tipe ?? TipePelanggan.petani;
 
   bool _sedangSimpan = false;
@@ -39,6 +40,7 @@ class _FormPelangganPageState extends State<FormPelangganPage> {
   void dispose() {
     _nama.dispose();
     _kontak.dispose();
+    _alamat.dispose();
     super.dispose();
   }
 
@@ -50,6 +52,7 @@ class _FormPelangganPageState extends State<FormPelangganPage> {
       id: widget.pelanggan?.id,
       nama: _nama.text.trim(),
       kontak: _kontak.text.trim(),
+      alamat: _alamat.text.trim(),
       tipe: _tipe,
     );
 
@@ -65,7 +68,7 @@ class _FormPelangganPageState extends State<FormPelangganPage> {
       if (!mounted) return;
       setState(() => _sedangSimpan = false);
       // Validasi 422: tampilkan pesan per field dari backend
-      final galatField = e.errors['nama'] ?? e.errors['kontak'];
+      final galatField = e.errors['nama'] ?? e.errors['kontak'] ?? e.errors['alamat'];
       tampilkanPesan(context, galatField ?? e.pesan, galat: true);
     }
   }
@@ -140,13 +143,28 @@ class _FormPelangganPageState extends State<FormPelangganPage> {
                     key: const Key('field-kontak'),
                     controller: _kontak,
                     keyboardType: TextInputType.phone,
-                    textInputAction: TextInputAction.done,
+                    textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'No. HP (opsional)',
                       hintText: '081234567890',
                       prefixIcon: Icon(Icons.phone_outlined),
                     ),
                     validator: PelangganValidator.kontak,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    key: const Key('field-alamat'),
+                    controller: _alamat,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 255,
+                    minLines: 1,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Alamat (opsional)',
+                      hintText: 'Contoh: Jorong Koto Tuo',
+                      prefixIcon: Icon(Icons.home_outlined),
+                      counterText: '',
+                    ),
                   ),
                   const SizedBox(height: 24),
                   const JudulBagian('Tipe pelanggan'),

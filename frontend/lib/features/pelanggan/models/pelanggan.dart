@@ -29,10 +29,14 @@ class Pelanggan {
   final String kontak;
   final TipePelanggan tipe;
 
+  /// Alamat; boleh kosong.
+  final String alamat;
+
   const Pelanggan({
     this.id,
     required this.nama,
     this.kontak = '',
+    this.alamat = '',
     required this.tipe,
   });
 
@@ -40,20 +44,28 @@ class Pelanggan {
         id: j['id'] as int?,
         nama: j['nama'] as String,
         kontak: (j['kontak'] as String?) ?? '',
+        alamat: (j['alamat'] as String?) ?? '',
         tipe: TipePelangganX.dariApi(j['tipe_pelanggan'] as String? ?? 'petani'),
       );
 
   Map<String, dynamic> keApi() => {
         'nama': nama,
         'kontak': kontak.isEmpty ? null : kontak,
+        'alamat': alamat.isEmpty ? null : alamat,
         'tipe_pelanggan': tipe.nilaiApi,
       };
 
-  Pelanggan salinDengan({String? nama, String? kontak, TipePelanggan? tipe}) =>
+  Pelanggan salinDengan({
+    String? nama,
+    String? kontak,
+    String? alamat,
+    TipePelanggan? tipe,
+  }) =>
       Pelanggan(
         id: id,
         nama: nama ?? this.nama,
         kontak: kontak ?? this.kontak,
+        alamat: alamat ?? this.alamat,
         tipe: tipe ?? this.tipe,
       );
 

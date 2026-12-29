@@ -88,6 +88,18 @@ class PelangganCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (p.alamat.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    p.alamat,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

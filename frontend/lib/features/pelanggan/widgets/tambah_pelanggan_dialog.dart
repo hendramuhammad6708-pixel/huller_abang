@@ -30,6 +30,7 @@ class _TambahPelangganDialogState extends State<TambahPelangganDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nama = TextEditingController();
   final _kontak = TextEditingController();
+  final _alamat = TextEditingController();
 
   TipePelanggan _tipe = TipePelanggan.petani;
   bool _sedangSimpan = false;
@@ -39,6 +40,7 @@ class _TambahPelangganDialogState extends State<TambahPelangganDialog> {
   void dispose() {
     _nama.dispose();
     _kontak.dispose();
+    _alamat.dispose();
     super.dispose();
   }
 
@@ -59,6 +61,7 @@ class _TambahPelangganDialogState extends State<TambahPelangganDialog> {
         Pelanggan(
           nama: _nama.text.trim(),
           kontak: _kontak.text.trim(),
+          alamat: _alamat.text.trim(),
           tipe: _tipe,
         ),
       );
@@ -161,6 +164,19 @@ class _TambahPelangganDialogState extends State<TambahPelangganDialog> {
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
                 validator: PelangganValidator.kontak,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                key: const Key('field-alamat-pelanggan-baru'),
+                controller: _alamat,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 255,
+                onChanged: (_) => _hapusGalat(),
+                decoration: const InputDecoration(
+                  labelText: 'Alamat (opsional)',
+                  prefixIcon: Icon(Icons.home_outlined),
+                  counterText: '',
+                ),
               ),
               const SizedBox(height: 20),
               const Text(

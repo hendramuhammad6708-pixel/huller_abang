@@ -204,6 +204,16 @@ class _DetailPelangganPageState extends State<DetailPelangganPage> {
                       ),
                   ],
                 ),
+                if (p.alamat.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    p.alamat,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 6),
                 Text(
                   formatTerakhir(
