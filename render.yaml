@@ -1,0 +1,46 @@
+# Blueprint Render untuk backend Huller Abang (paket gratis).
+# Cara pakai: Render -> New -> Blueprint -> pilih repo ini. Variabel bertanda
+# "sync: false" diisi manual di dashboard saat pertama kali; lihat docs/deploy-gratis.md.
+services:
+  - type: web
+    name: huller-abang-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_TIMEZONE
+        value: Asia/Jakarta
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # TiDB Cloud mewajibkan TLS; sertifikat CA bawaan image Debian
+      - key: MYSQL_ATTR_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: OWNER_USERNAME
+        value: owner
+      - key: OWNER_PASSWORD
+        sync: false
+      # Ubah ke "true" hanya untuk deploy pertama, lalu kembalikan ke "false"
+      - key: RUN_SEED
+        value: "false"
