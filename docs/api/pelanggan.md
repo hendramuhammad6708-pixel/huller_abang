@@ -23,6 +23,7 @@ Gagal:
 | Field | Aturan |
 |---|---|
 | `nama` | wajib, teks, maksimal 100 karakter |
+| `alamat` | boleh kosong; teks maksimal 255 karakter. Ikut dikirim di daftar, detail, dan riwayat transaksi |
 | `kontak` | boleh kosong; jika diisi hanya angka (boleh diawali `+`), 8–15 digit |
 | `tipe_pelanggan` | wajib: `pengepul`, `petani`, atau `milik_huller` (operator hanya boleh `pengepul` atau `petani`) |
 
@@ -53,7 +54,7 @@ Pelanggan yang sudah dihapus tidak ikut tampil.
 
 ## GET /api/pelanggan/{id} — detail
 
-Respons `200`: `data` berisi `id, nama, kontak, tipe_pelanggan, saldo_kg, created_at, updated_at`, dan `dibuat_oleh` (`{ id, nama, role }` pembuatnya, atau `null` untuk data lama) agar owner bisa meninjau pelanggan yang ditambah operator.
+Respons `200`: `data` berisi `id, nama, kontak, alamat, tipe_pelanggan, saldo_kg, created_at, updated_at`, dan `dibuat_oleh` (`{ id, nama, role }` pembuatnya, atau `null` untuk data lama) agar owner bisa meninjau pelanggan yang ditambah operator.
 Respons `404` jika id tidak ada atau sudah dihapus.
 
 ## GET /api/pelanggan/{id}/riwayat-transaksi — riwayat transaksi pelanggan

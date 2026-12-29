@@ -17,7 +17,7 @@ class Pelanggan extends Model
 
     protected $table = 'pelanggan';
 
-    protected $fillable = ['nama', 'kontak', 'tipe_pelanggan', 'saldo_kg', 'dibuat_oleh'];
+    protected $fillable = ['nama', 'kontak', 'alamat', 'tipe_pelanggan', 'saldo_kg', 'dibuat_oleh'];
 
     protected $casts = [
         'saldo_kg' => 'float',

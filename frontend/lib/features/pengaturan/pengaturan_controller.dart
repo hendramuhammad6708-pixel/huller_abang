@@ -7,7 +7,10 @@ import '../../core/sesi.dart';
 class KelasBeras {
   final int id;
   final String nama;
-  const KelasBeras(this.id, this.nama);
+
+  /// Nama jenis beras yang termasuk kelas ini.
+  final List<String> jenis;
+  const KelasBeras(this.id, this.nama, [this.jenis = const []]);
 }
 
 /// Hasil bagi hasil dari satu kali penggilingan (kalkulasi lokal, Sprint 2
@@ -92,7 +95,13 @@ class PengaturanController extends ChangeNotifier {
           [];
       _kelas = items
           .whereType<Map<String, dynamic>>()
-          .map((e) => KelasBeras(e['id'] as int, e['nama_kelas'] as String))
+          .map(
+            (e) => KelasBeras(
+              e['id'] as int,
+              e['nama_kelas'] as String,
+              (e['jenis_beras'] as List<dynamic>? ?? []).cast<String>(),
+            ),
+          )
           .toList();
     } else {
       _galat ??= jwbKelas.pesan;
@@ -135,14 +144,20 @@ class PengaturanController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> tambahKelas(String nama) async {
-    final jwb = await _sesi.api.post('/kelas-padi', {'nama_kelas': nama});
+  Future<void> tambahKelas(String nama, List<String> jenis) async {
+    final jwb = await _sesi.api.post('/kelas-padi', {
+      'nama_kelas': nama,
+      'jenis_beras': jenis,
+    });
     if (!jwb.sukses) throw jwb;
     await muat(paksa: true);
   }
 
-  Future<void> ubahKelas(int id, String nama) async {
-    final jwb = await _sesi.api.put('/kelas-padi/$id', {'nama_kelas': nama});
+  Future<void> ubahKelas(int id, String nama, List<String> jenis) async {
+    final jwb = await _sesi.api.put('/kelas-padi/$id', {
+      'nama_kelas': nama,
+      'jenis_beras': jenis,
+    });
     if (!jwb.sukses) throw jwb;
     await muat(paksa: true);
   }

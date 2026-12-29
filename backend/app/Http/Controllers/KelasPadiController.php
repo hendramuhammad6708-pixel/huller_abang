@@ -13,7 +13,7 @@ class KelasPadiController extends Controller
     // GET /api/kelas-padi (master kecil: seluruh data dikirim + meta.total)
     public function index()
     {
-        $items = KelasPadi::orderBy('nama_kelas')->get(['id', 'nama_kelas', 'rendemen_persen']);
+        $items = KelasPadi::orderBy('nama_kelas')->get(['id', 'nama_kelas', 'jenis_beras', 'rendemen_persen']);
 
         $hasilGiling = DB::table('hasil_giling')
             ->join('padi_masuk', 'padi_masuk.id', '=', 'hasil_giling.padi_masuk_id')
@@ -29,6 +29,7 @@ class KelasPadiController extends Controller
             return [
                 'id' => $kelas->id,
                 'nama_kelas' => $kelas->nama_kelas,
+                'jenis_beras' => $kelas->jenis_beras ?? [],
                 'rendemen_persen' => $kelas->rendemen_persen,
                 'rerata_rendemen_aktual_persen' => $ringkas ? round((float) $ringkas->rerata_rendemen_persen, 2) : null,
                 'jumlah_giling' => $ringkas ? (int) $ringkas->jumlah_giling : 0,
@@ -46,7 +47,7 @@ class KelasPadiController extends Controller
     {
         $kelas = KelasPadi::create($request->validated());
 
-        return ApiResponse::sukses('Kelas padi berhasil ditambahkan', $kelas->only(['id', 'nama_kelas', 'rendemen_persen']), 201);
+        return ApiResponse::sukses('Kelas padi berhasil ditambahkan', $kelas->only(['id', 'nama_kelas', 'jenis_beras', 'rendemen_persen']), 201);
     }
 
     // PUT /api/kelas-padi/{id}
@@ -55,7 +56,7 @@ class KelasPadiController extends Controller
         $kelas = KelasPadi::findOrFail($id);
         $kelas->update($request->validated());
 
-        return ApiResponse::sukses('Kelas padi berhasil diubah', $kelas->only(['id', 'nama_kelas', 'rendemen_persen']));
+        return ApiResponse::sukses('Kelas padi berhasil diubah', $kelas->only(['id', 'nama_kelas', 'jenis_beras', 'rendemen_persen']));
     }
 
     // DELETE /api/kelas-padi/{id}

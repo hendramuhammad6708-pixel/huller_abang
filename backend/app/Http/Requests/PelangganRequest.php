@@ -23,6 +23,7 @@ class PelangganRequest extends FormRequest
         return [
             'nama' => ['bail', 'required', 'string', 'max:100'],
             'kontak' => ['nullable', 'regex:/^\+?[0-9]{8,15}$/'],
+            'alamat' => ['nullable', 'string', 'max:255'],
             'tipe_pelanggan' => ['bail', 'required', Rule::in($tipeBoleh)],
         ];
     }
@@ -34,6 +35,8 @@ class PelangganRequest extends FormRequest
             'nama.string' => 'Nama harus berupa teks',
             'nama.max' => 'Nama maksimal 100 karakter',
             'kontak.regex' => 'Kontak hanya angka, 8-15 digit',
+            'alamat.string' => 'Alamat harus berupa teks',
+            'alamat.max' => 'Alamat maksimal 255 karakter',
             'tipe_pelanggan.required' => 'Tipe pelanggan wajib diisi',
             'tipe_pelanggan.in' => $this->user()?->role === 'operator'
                 ? 'Operator hanya dapat menambah pelanggan bertipe petani atau pengepul'
