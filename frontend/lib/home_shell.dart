@@ -22,15 +22,22 @@ class _Menu {
   final String label;
   final String subjudul;
 
-  const _Menu(this.icon, this.iconAktif, this.label, this.subjudul);
+  /// Label singkat untuk bilah bawah HP agar tidak terpotong.
+  final String? labelPendek;
+
+  const _Menu(this.icon, this.iconAktif, this.label, this.subjudul,
+      {this.labelPendek});
 }
 
+/// Jumlah menu owner yang tampil langsung di bilah bawah; sisanya di "Lainnya".
+const _jumlahMenuUtama = 3;
+
 const _menuDashboard = _Menu(Icons.dashboard_outlined, Icons.dashboard_rounded,
-    'Dashboard', 'Ringkasan operasional huller');
+    'Dashboard', 'Ringkasan operasional huller', labelPendek: 'Beranda');
 const _menuPadi = _Menu(Icons.grain_outlined, Icons.grain_rounded,
-    'Padi Masuk', 'Catat & lihat riwayat padi masuk');
+    'Padi Masuk', 'Catat & lihat riwayat padi masuk', labelPendek: 'Padi');
 const _menuPenjemuran = _Menu(Icons.wb_sunny_outlined, Icons.wb_sunny,
-    'Penjemuran', 'Mulai & selesaikan penjemuran');
+    'Penjemuran', 'Mulai & selesaikan penjemuran', labelPendek: 'Jemur');
 const _menuPelanggan = _Menu(Icons.groups_outlined, Icons.groups_rounded,
     'Pelanggan', 'Petani, pengepul & milik huller');
 const _menuOperator = _Menu(Icons.badge_outlined, Icons.badge_rounded,
@@ -85,6 +92,34 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
     if (pesan != null && mounted) tampilkanPesan(context, pesan);
+  }
+
+  /// Panel bawah berisi menu yang tidak muat di bilah navigasi.
+  Future<void> _bukaLainnya(List<_Menu> menu, int aktif) async {
+    final pilihan = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = _jumlahMenuUtama; i < menu.length; i++)
+                ListTile(
+                  selected: i == aktif,
+                  leading: Icon(i == aktif ? menu[i].iconAktif : menu[i].icon),
+                  title: Text(menu[i].label),
+                  subtitle: Text(menu[i].subjudul),
+                  onTap: () => Navigator.pop(ctx, i),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (pilihan != null && mounted) setState(() => _index = pilihan);
   }
 
   Future<void> _keluar() async {
@@ -161,6 +196,9 @@ class _HomeShellState extends State<HomeShell> {
     final adaNavigasi = menu.length > 1;
     final lebar = MediaQuery.sizeOf(context).width >= 840;
 
+    final pakaiLainnya = menu.length > _jumlahMenuUtama + 1;
+    final menuBawah = pakaiLainnya ? menu.sublist(0, _jumlahMenuUtama) : menu;
+
     final isi = IndexedStack(index: index, children: pages);
 
     return Scaffold(
@@ -233,14 +271,26 @@ class _HomeShellState extends State<HomeShell> {
                 ],
               ),
               child: NavigationBar(
-                selectedIndex: index,
-                onDestinationSelected: (i) => setState(() => _index = i),
+                selectedIndex:
+                    index < menuBawah.length ? index : _jumlahMenuUtama,
+                onDestinationSelected: (i) {
+                  if (i < menuBawah.length) {
+                    setState(() => _index = i);
+                  } else {
+                    _bukaLainnya(menu, index);
+                  }
+                },
                 destinations: [
-                  for (final m in menu)
+                  for (final m in menuBawah)
                     NavigationDestination(
                       icon: Icon(m.icon),
                       selectedIcon: Icon(m.iconAktif),
-                      label: m.label,
+                      label: pakaiLainnya ? m.labelPendek ?? m.label : m.label,
+                    ),
+                  if (pakaiLainnya)
+                    const NavigationDestination(
+                      icon: Icon(Icons.more_horiz_rounded),
+                      label: 'Lainnya',
                     ),
                 ],
               ),
