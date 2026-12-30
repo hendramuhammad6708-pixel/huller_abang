@@ -106,24 +106,11 @@ class _LoginPageState extends State<LoginPage> {
                     maks: 420,
                     child: Column(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: 20,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.grain_rounded,
-                            size: 40,
-                            color: AppColors.aksen,
-                          ),
+                        Image.asset(
+                          'assets/images/logo.png',
+                          width: 112,
+                          height: 112,
+                          semanticLabel: 'Logo Huller Abang',
                         ),
                         const SizedBox(height: 18),
                         const Text(

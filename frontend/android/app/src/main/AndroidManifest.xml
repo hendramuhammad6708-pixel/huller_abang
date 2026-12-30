@@ -4,7 +4,7 @@
          untuk build debug/profile (lihat src/debug dan src/profile). Release wajib HTTPS. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="huller_abang"
+        android:label="Huller Abang"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
